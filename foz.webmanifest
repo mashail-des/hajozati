@@ -1,0 +1,27 @@
+{
+  "name": "حجوزات فوز",
+  "short_name": "حجوزات فوز",
+  "description": "تنظيم حجوزات FOZ Hairstyle",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./foz.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FCFBF7",
+  "theme_color": "#8A6240",
+  "icons": [
+    {
+      "src": "foz-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "foz-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./foz.html"
+}

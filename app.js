@@ -7,7 +7,17 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const P = new URLSearchParams(location.search);
 const DEMO = P.get('demo');
 const VIEW = P.get('view');
-const KEY = 'hajozati.v1';
+/* نسخة خاصة بهوية صاحبة الشغل (foz.html)، بياناتها منفصلة عن النسخة العامة */
+const BRAND = { foz: { theme: 'foz', name: 'فوز', tools: ['z-dryer', 'z-iron', 'z-brush'], logo: 'foz-logo.png', mark: 'foz-mark.png' } }[document.documentElement.dataset.brand] || null;
+/* تسريحات فوز: 12 رسمة، لكل صفحة تسريحة */
+const HS = { week: 9, month: 1, list: 11, customers: 2, more: 4, form: 8, detail: 7, cust: 5, archive: 3, oldMonth: 6, settings: 12, album: 10, photo: 6 };
+const hs = n => `foz-h${((n - 1) % 12 + 12) % 12 + 1}.webp`;
+const hash = s => [...String(s)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
+const pa = n => BRAND ? `<img class="pa" src="${hs(n)}" alt="">` : '';
+const strip = (n, t) => BRAND ? `<div class="hst"><span>${t}</span>${pa(n)}</div>` : '';
+const pgH = (t, n) => BRAND ? `<div class="pgh"><h1 class="pg">${t}</h1>${pa(n)}</div>` : `<h1 class="pg">${t}</h1>`;
+const SFX = BRAND ? '.' + BRAND.theme : '';
+const KEY = 'hajozati.v1' + SFX;
 
 /* ---------- ثوابت ---------- */
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -53,8 +63,21 @@ const TPL = [
 
 /* ---------- أدوات صغيرة ---------- */
 const ic = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const ART = { 'a-dryer': 'h-dryer', 'a-comb': 'h-brush', 'a-flower': 'h-shampoo', 'a-lipstick': 'mk-lipstick', 'a-gloss': 'mk-gloss', 'a-mascara': 'mk-mascara', 'a-nail': 'mk-nail' };
-const tl = (n, c = '') => ART[n] ? `<img class="tl ${c}" src="art/${ART[n]}.png" alt="" aria-hidden="true">` : `<svg class="tl ${c}" aria-hidden="true"><use href="#t-${n}"/></svg>`;
+const ART = { 'a-dryer': 'h-dryer', 'a-comb': 'h-brush', 'a-flower': 'h-shampoo', 'a-lipstick': 'mk-lipstick', 'a-gloss': 'mk-gloss', 'a-mascara': 'mk-mascara', 'a-nail': 'mk-nail', 'z-dryer': 'foz-dryer', 'z-iron': 'foz-iron', 'z-brush': 'foz-brush' };
+if (BRAND) Object.assign(FIELDS.hair, { tools: BRAND.tools, services: [['تسريحة شعر', 0]], extra: [['hairLen', 'طول الشعر ونوعه'], ['look', 'التسريحة المطلوبة'], ['acc', 'الإكسسوارات']] });
+/* الخدمات اللي نسأل عنها في التهيئة، وأيقونة كل خدمة */
+const CATALOG = {
+  hair: ['قص', 'سشوار', 'صبغة', 'كيراتين', 'بروتين', 'ويفي', 'تسريحة سهرة', 'تسريحة عروس'],
+  makeup: ['ميكب سهرة', 'ميكب عروس', 'ميكب خفيف', 'تجربة ميكب', 'رموش', 'حواجب'],
+  ads: ['تصميم إعلان', 'تصميم شعار', 'طباعة', 'تصوير منتج'], other: []
+};
+/* استيكر كل خدمة: من اسمها، والميكب له استيكراته */
+const STK = [[/عروس|زفاف|ملكة|خطوبة/, 'bride', 'mbride'], [/تجربة/, 'care', 'trial'], [/خفيف|ناعم|نهاري/, 'style', 'light'], [/سهرة|تسريح|رفع|شنيون|ضفير/, 'style', 'evening'], [/قص/, 'cut'], [/سشوار|استشوار|إستشوار/, 'dry'], [/صبغ|لون|هايلايت|بلياج|ميش/, 'dye'], [/ويفي|كيرلي|تمويج|لف/, 'wavy'], [/كيراتين|فرد/, 'keratin'], [/بروتين|علاج|حمام|ماسك/, 'protein'], [/رموش|مسكرا/, 'lash'], [/حواجب|حاجب/, 'brow'], [/أظافر|اظافر|مناكير|بديكير/, 'nail'], [/بشرة|تنظيف|عناية/, 'skin'], [/شفاه|شفايف|روج|توريد/, 'lips'], [/ميكب|مكياج/, 'evening']];
+const stkName = n => { const m = theField() === 'makeup', h = STK.find(s => s[0].test(n)); return h ? (m && h[2]) || h[1] : { hair: 'care', makeup: 'mk' }[theField()]; };
+const theField = () => (S && S.profile ? S.profile.field : U.onb && U.onb.field) || 'hair';
+const gico = (n, c) => BRAND || !String(n).trim() ? '' : sico(n, c);
+const sico = (n, c = 'si') => { const k = stkName(n); return k ? `<img class="${c}" src="st-${k}.webp" alt="">` : tl(FIELDS[theField()].tools[0], c); };
+const tl = (n, c = '') => ART[n] ? `<img class="tl ${c}" src="${ART[n]}.png" alt="" aria-hidden="true">` : `<svg class="tl ${c}" aria-hidden="true"><use href="#t-${n}"/></svg>`;
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const pd = s => { const [a, b, c] = s.split('-').map(Number); return new Date(a, b - 1, c); };
@@ -74,13 +97,21 @@ const byT = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
 function defaults() {
   return {
     profile: null,
-    settings: { services: [], days: [6, 0, 1, 2, 3, 4], from: '10:00', to: '21:00', depositPct: 30, backup: 'week', lastBackup: 0, currency: 'ر.س', tipHidden: false },
+    settings: { services: [], days: [6, 0, 1, 2, 3, 4], from: '10:00', to: '21:00', depositPct: 30, backup: 'week', lastBackup: 0, currency: 'ر.س', tipHidden: false, goal: 0, logo: '', logoLight: false },
+    album: [],
+    secs: { added: [], hidden: [], covers: {} },
     bookings: []
   };
 }
 function merge(o) {
   const d = defaults();
-  return { profile: o.profile || null, settings: { ...d.settings, ...(o.settings || {}) }, bookings: Array.isArray(o.bookings) ? o.bookings : [] };
+  const st = { ...d.settings, ...(o.settings || {}) };
+  if (typeof st.logo !== 'string' || !st.logo.startsWith('data:image/png;base64,')) st.logo = '';
+  const sc = o.secs || {}, strs = l => (Array.isArray(l) ? l : []).filter(s => typeof s === 'string' && s), covers = {};
+  for (const [k, c] of Object.entries(sc.covers || {})) if (c && (c.t === 'none' || (c.t === 'stk' && /^[a-z]+$/.test(c.v)) || (c.t === 'img' && /^data:image\/jpeg;base64,/.test(c.v)))) covers[k] = { t: c.t, v: c.v };
+  const secs = { added: strs(sc.added), hidden: strs(sc.hidden), covers };
+  if (BRAND && o.profile) o.profile.field = 'hair';
+  return { profile: o.profile || null, settings: st, secs, album: Array.isArray(o.album) ? o.album.filter(w => w && typeof w.id === 'string') : [], bookings: Array.isArray(o.bookings) ? o.bookings : [] };
 }
 function load() {
   if (DEMO) return demo(DEMO);
@@ -127,32 +158,33 @@ function alerts() {
   const bs = S.bookings.filter(active);
   bs.filter(b => b.date === td && b.status !== 'done').sort(byT).forEach(b => {
     const m = (startDT(b) - now) / 60000;
-    if (m > 0 && m <= 180) out.push({ k: 'bell', t: `حجز ${b.name} بعد ${m < 60 ? Math.round(m) + ' دقيقة' : Math.round(m / 60) + ' ساعة'}`, id: b.id });
+    if (m > 0 && m <= 180) out.push({ k: 'bell', t: `حجز ${b.name} بعد ${durTxt(m)}`, id: b.id });
   });
   bs.filter(b => b.date === tom).sort(byT).forEach(b => out.push({ k: 'calendar', t: `بكرة: ${b.name} الساعة ${fmtT(b.time)}` + (pay(b)[0] === 'none' ? ' (بدون عربون)' : ''), id: b.id }));
   const late = bs.filter(b => b.date < td && rem(b) > 0 && b.status !== 'cancelled' && (+b.price) > 0);
-  if (late.length) out.push({ k: 'wallet', t: `${late.length} حجز عليه مبلغ متبقٍ لم يُسدَّد`, go: 'late' });
+  if (late.length) out.push({ k: 'wallet', t: `${cnt(late.length)} عليها مبلغ متبقي`.replace('حجز واحد عليها', 'حجز واحد عليه'), go: 'late' });
   const days = { week: 7, month: 30 }[S.settings.backup];
   if (days && S.bookings.length && (Date.now() - (S.settings.lastBackup || 0)) > days * 864e5) out.push({ k: 'download', t: 'حان وقت النسخة الاحتياطية', go: 'backup' });
-  return out.slice(0, 4);
+  if (t0.getDate() <= 5) { const p = new Date(t0.getFullYear(), t0.getMonth() - 1, 1); if (monthOf(ymd(p).slice(0, 7)).length) out.push({ k: 'chart', t: `ملخص ${MONTHS[p.getMonth()]} جاهز، شوفي حصادك`, go: 'sumPrev' }); }
+  return out.slice(0, 5);
 }
 
 /* ---------- العرض العام ---------- */
 function render() {
-  document.documentElement.dataset.theme = (S.profile ? S.profile.field : (U.onb && U.onb.field)) || 'hair';
+  document.documentElement.dataset.theme = BRAND ? BRAND.theme : (S.profile ? S.profile.field : (U.onb && U.onb.field)) || 'hair';
   const meta = $('meta[name=theme-color]'); if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--pri').trim() || '#8E5A52';
   const app = $('#app');
   if (!S.profile) { app.innerHTML = vOnb(); return; }
-  app.innerHTML = `<main>${({ home: vHome, bookings: vBook, customers: vCust, more: vMore })[U.tab]()}</main>${nav()}`;
+  app.innerHTML = `<main class="${U.anim ? 'in' : ''}">${({ home: vHome, bookings: vBook, customers: vCust, more: vMore })[U.tab]()}</main>${nav()}`; U.anim = false;
 }
 function nav() {
   const it = (k, i, l) => `<button class="ni ${U.tab === k ? 'on' : ''}" data-a="tab" data-k="${k}">${ic(i)}<span>${l}</span></button>`;
   return `<nav class="nav">${it('home', 'home', 'الرئيسية')}${it('bookings', 'calendar', 'الحجوزات')}<button class="fab" data-a="add" aria-label="حجز جديد">${ic('plus')}</button>${it('customers', 'users', 'العميلات')}${it('more', 'menu', 'المزيد')}</nav>`;
 }
-function empty(msg) { const k = S.profile && S.profile.field, big = { hair: 'hair-card', makeup: 'face' }[k]; return `<div class="empty">${big ? `<img class="hero-art" src="art/${big}.png" alt="">` : tl(fobj().tools[0])}<p>${msg}</p></div>`; }
+function empty(msg) { const k = S.profile && S.profile.field, big = BRAND ? hs(hash(msg)) : { hair: 'hair-card.png', makeup: 'face.png' }[k]; return `<div class="empty">${big ? `<img class="hero-art" src="${big}" alt="">` : tl(fobj().tools[0])}<p>${msg}</p></div>`; }
 function bcard(b, showDate) {
   const [k, l] = pay(b), t = fmtT(b.time).split(' ');
-  return `<button class="bc ${b.status === 'cancelled' ? 'x' : ''}" data-a="open" data-id="${b.id}"><div class="tm"><b>${t[0]}</b><small>${t[1]}</small></div><div class="mid"><strong>${esc(b.name)}</strong><span>${esc(b.service)}${showDate ? ' · ' + shortD(b.date) : ''}</span></div><div class="end">${(+b.price > 0) ? `<span class="pill ${k}">${l}</span>` : ''}${b.status !== 'confirmed' ? `<span class="pill st">${ST[b.status]}</span>` : ''}</div></button>`;
+  return `<button class="bc ${b.status === 'cancelled' ? 'x' : ''}" data-a="open" data-id="${b.id}"><div class="tm"><b>${t[0]}</b><small>${t[1]}</small></div>${gico(b.service, 'bi')}<div class="mid"><strong>${esc(b.name)}</strong><span>${esc(b.service)}${showDate ? ' · ' + shortD(b.date) : ''}</span></div><div class="end">${(+b.price > 0) ? `<span class="pill ${k}">${l}</span>` : ''}${b.status !== 'confirmed' ? `<span class="pill st">${ST[b.status]}</span>` : ''}</div></button>`;
 }
 function dots(n) { return `<i class="dots">${'<u></u>'.repeat(Math.min(n, 3))}</i>`; }
 
@@ -161,8 +193,8 @@ function hero() {
   const now = new Date(), b = S.bookings.filter(x => active(x) && x.status !== 'done' && startDT(x) > now).sort(byT)[0];
   if (!b) return '';
   const m = (startDT(b) - now) / 60000, d = Math.round((pd(b.date) - todayD()) / 864e5);
-  const u = m < 60 ? [Math.max(1, Math.round(m)), 'دقيقة'] : (d === 0 ? [Math.round(m / 60), 'ساعة'] : (d === 1 ? ['بكرة', ''] : [d, 'يوم']));
-  return `<button class="hero" data-a="open" data-id="${b.id}"><div class="hl"><small>الحجز القادم</small><strong>${esc(b.name)}</strong><span>${esc(b.service)}</span><span>${fmtD(pd(b.date))} · ${fmtT(b.time)}</span></div><div class="hr"><b>${u[0]}</b>${u[1] ? `<small>${u[1]}</small>` : ''}</div></button>`;
+  const u = m < 60 ? [Math.max(1, Math.round(m)), 'دقيقة'] : (d === 0 ? [Math.round(m / 60), (h => h >= 3 && h <= 10 ? 'ساعات' : 'ساعة')(Math.round(m / 60))] : (d === 1 ? ['بكرة', ''] : [d, 'يوم']));
+  return `<button class="hero" ${BRAND ? `style="--hs:url(${hs(Math.floor(todayD().getTime() / 864e5))})"` : ''} data-a="open" data-id="${b.id}"><div class="hl"><small>الحجز القادم</small><strong>${esc(b.name)}</strong><span>${esc(b.service)}</span><span>${fmtD(pd(b.date))} · ${fmtT(b.time)}</span></div><div class="hr"><b>${u[0]}</b>${u[1] ? `<small>${u[1]}</small>` : ''}</div></button>`;
 }
 function vHome() {
   const t0 = todayD(), t = ymd(t0), f = fobj();
@@ -177,17 +209,18 @@ function vHome() {
   const got = mb.reduce((s, b) => s + (+b.paid || 0), 0), left = mb.reduce((s, b) => s + rem(b), 0);
   const stand = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   const tip = (!stand && !S.settings.tipHidden) ? `<div class="tip">${ic('device')}<span>أضيفي حجوزاتي لشاشة الجوال</span><button data-a="tipHow">كيف؟</button><button data-a="tipX" aria-label="إخفاء">${ic('x')}</button></div>` : '';
-  const alh = al.length ? `<div class="als">${al.map(a => `<button class="al" data-a="${a.id ? 'open' : (a.go === 'late' ? 'late' : 'backup')}" data-id="${a.id || ''}">${ic(a.k)}<span>${esc(a.t)}</span></button>`).join('')}</div>` : '';
-  return `<header class="hd"><div><div class="hi">${new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير'} يا ${esc(first(S.profile.name))}</div><div class="sub">${fmtD(t0)}</div></div><div class="deco">${f.tools.slice(0, 2).map(x => tl(x)).join('')}</div></header>${hero()}${tip}${alh}
-  <h2 class="sec">حجوزات اليوم</h2>${td.length ? td.map(b => bcard(b)).join('') : empty('يومك فاضي، وقت الراحة')}
+  const alh = al.length ? `<div class="als">${al.map(a => `<button class="al" data-a="${a.id ? 'open' : a.go}" data-id="${a.id || ''}">${ic(a.k)}<span>${esc(a.t)}</span></button>`).join('')}</div>` : '';
+  return `<header class="hd"><div><div class="hi">${new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير'} يا ${esc(first(S.profile.name))}</div><div class="sub">${fmtD(t0)}. ${dayLine()}</div></div><div class="deco">${f.tools.slice(0, 2).map(x => tl(x)).join('')}</div>${logoImg()}</header>${hero()}${tip}${alh}
+  <h2 class="sec">حجوزات اليوم</h2>${td.length ? timeline(td) : empty('يومك فاضي، وقت الراحة')}
+  <h2 class="sec">هدف الشهر</h2>${goalCard()}${homeWorks()}
   <h2 class="sec">هذا الأسبوع</h2><div class="wk">${strip}</div>
-  <h2 class="sec">${MONTHS[t0.getMonth()]}</h2><div class="stats"><div><b>${mb.length}</b><span>حجز</span></div><div><b>${num(got)}</b><span>مستلم</span></div><div><b>${num(left)}</b><span>متبقي</span></div></div>`;
+  <div class="sech"><h2 class="sec">${MONTHS[t0.getMonth()]}</h2><button data-a="summary">ملخص الشهر</button></div><div class="stats"><div><b>${mb.length}</b><span>حجز</span></div><div><b>${num(got)}</b><span>مستلم</span></div><div><b>${num(left)}</b><span>متبقي</span></div></div>`;
 }
 
 /* ---------- الحجوزات ---------- */
 function vBook() {
   const seg = `<div class="seg">${[['week', 'أسبوع'], ['month', 'شهر'], ['list', 'قائمة']].map(([k, l]) => `<button class="${U.bTab === k ? 'on' : ''}" data-a="bt" data-k="${k}">${l}</button>`).join('')}</div>`;
-  return `<h1 class="pg">الحجوزات</h1>${seg}${({ week: vWeek, month: vMonth, list: vList })[U.bTab]()}`;
+  return `${pgH('الحجوزات', HS[U.bTab])}${seg}${({ week: vWeek, month: vMonth, list: vList })[U.bTab]()}`;
 }
 function rangeLbl(ws) { const e = addD(ws, 6); return ws.getMonth() === e.getMonth() ? `${ws.getDate()} – ${e.getDate()} ${MONTHS[e.getMonth()]}` : `${ws.getDate()} ${MONTHS[ws.getMonth()]} – ${e.getDate()} ${MONTHS[e.getMonth()]}`; }
 function vWeek() {
@@ -233,24 +266,24 @@ function customers() {
 }
 function vCust() {
   const l = customers();
-  return `<h1 class="pg">العميلات</h1>${l.length ? `<label class="fld srch"><input type="search" placeholder="ابحثي بالاسم أو الرقم" data-filter=".mrow" aria-label="بحث"></label>` : ''}` +
+  return `${pgH('العميلات', HS.customers)}${l.length ? `<label class="fld srch"><input type="search" placeholder="ابحثي بالاسم أو الرقم" data-filter=".mrow" aria-label="بحث"></label>` : ''}` +
     (l.length ? l.map(c => `<button class="mrow" data-a="cust" data-k="${encodeURIComponent(c.key)}" data-t="${esc(c.name + ' ' + c.phone)}"><span class="av">${esc(first(c.name).charAt(0))}</span><span><b>${esc(c.name)}</b><br><small>${c.list.length} حجز · آخر حجز ${shortD(c.last)}</small></span><small>${num(c.total)} ${S.settings.currency}</small></button>`).join('') : empty('ما في عميلات بعد، تظهر هنا مع أول حجز'));
 }
 
 /* ---------- المزيد ---------- */
 function vMore() {
   const row = (a, i, t, s) => `<button class="mrow" data-a="${a}">${ic(i)}<span><b>${t}</b><br><small>${s}</small></span>${ic('arrow', 'fl')}</button>`;
-  return `<h1 class="pg">المزيد</h1>${row('archive', 'archive', 'الأرشيف', 'حجوزات الأشهر السابقة')}${row('settings', 'gear', 'الإعدادات', 'الخدمات والأسعار والدوام والعربون')}${row('backup', 'download', 'نسخة احتياطية واسترجاع', 'احفظي حجوزاتك أو أرجعيها')}${row('tipHow', 'device', 'أضيفيها لشاشة الجوال', 'عشان تفتح مثل التطبيق')}`;
+  return `${pgH('المزيد', HS.more)}${row('album', 'camera', 'ألبوم أعمالي', 'صور قبل وبعد لشغلك')}${row('summary', 'chart', 'ملخص الشهر', BRAND ? 'حجوزاتك ودخلك وأكثر يوم مزدحم' : 'حجوزاتك ودخلك وأكثر خدمة انطلبت')}${row('goal', 'target', 'هدف الشهر', 'كم حجز ودك توصلين له')}${row('archive', 'archive', 'الأرشيف', 'حجوزات الأشهر السابقة')}${row('settings', 'gear', 'الإعدادات', 'الخدمات والأسعار والدوام والعربون')}${row('backup', 'download', 'نسخة احتياطية واسترجاع', 'احفظي حجوزاتك أو أرجعيها')}${row('tipHow', 'device', 'أضيفيها لشاشة الجوال', 'عشان تفتح مثل التطبيق')}`;
 }
 
 /* ---------- الطبقات: صفحات كاملة ---------- */
 const OV = [];
-function push(o) { OV.push(o); drawOv(); history.pushState({ n: OV.length }, ''); }
-function drawOv() {
-  const top = OV[OV.length - 1];
+function push(o) { OV.push(o); drawOv(); const el = $('#layer .ov'); if (el) el.classList.add('in'); history.pushState({ n: OV.length }, ''); }
+function drawOv(keep) {
+  const top = OV[OV.length - 1], was = keep && $('#layer .ov') ? $('#layer .ov').scrollTop : 0;
   $('#layer').innerHTML = top ? `<div class="ov">${top.html()}</div>` : '';
   document.body.classList.toggle('lock', !!top);
-  if (top) { $('#layer .ov').scrollTop = 0; if (top.init) top.init(); } else render();
+  if (top) { if (top.init) top.init(); $('#layer .ov').scrollTop = was; } else render();
 }
 function back() { if (OV.length) { if (history.state && history.state.n) history.back(); else { OV.pop(); drawOv(); } } }
 window.addEventListener('popstate', () => { if (OV.length) { OV.pop(); drawOv(); } });
@@ -275,9 +308,10 @@ function openForm(id, pre) {
   push({ html: () => formHtml(b, b || pre || {}), init: () => formInit(b) });
 }
 function formHtml(b, v) {
-  const f = fobj(), ex = v.extra || {}, place = v.place || 'me';
-  const svc = S.settings.services.map(s => `<button type="button" class="ch" data-a="fsvc" data-n="${esc(s.name)}" data-p="${s.price}">${esc(s.name)}</button>`).join('');
-  return `${topBar(b ? 'تعديل الحجز' : 'حجز جديد')}<div class="pad" id="form">
+  const f = fobj(), ex = v.extra || {}, place = v.place || 'me', one = S.settings.services.length === 1 && !b ? S.settings.services[0] : null;
+  if (one && !v.service) v = { ...v, service: one.name, price: v.price ?? (+one.price || '') };
+  const svc = S.settings.services.map(s => `<button type="button" class="ch" data-a="fsvc" data-n="${esc(s.name)}" data-p="${s.price}">${gico(s.name, 'ci')}${esc(s.name)}</button>`).join('');
+  return `${topBar(b ? 'تعديل الحجز' : 'حجز جديد')}<div class="pad" id="form">${strip(HS.form, b ? 'عدّلي اللي تبين' : 'موعد جديد، بالتوفيق')}
   <label class="fld"><span>اسم العميلة</span><input id="f-name" value="${esc(v.name)}" autocomplete="off"></label>
   <label class="fld"><span>رقم الجوال</span><input id="f-phone" type="tel" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(v.phone)}"></label>
   <div class="fld"><span>الخدمة</span><div class="chips" style="margin-bottom:6px">${svc}</div><input id="f-service" placeholder="اكتبي الخدمة أو اختاريها" value="${esc(v.service)}"></div>
@@ -323,9 +357,10 @@ function saveForm(id) {
   const extra = {}; $$('[data-ex]').forEach(e => { if (e.value.trim()) extra[e.dataset.ex] = e.value.trim(); });
   const price = +g('#f-price') || 0, paid = +g('#f-paid') || 0;
   const data = { name: g('#f-name'), phone: g('#f-phone'), wa: g('#f-wa'), service: g('#f-service'), date: g('#f-date'), time: g('#f-time'), duration: +g('#f-dur') || 60, price, paid, method: g('#f-method'), status: g('#f-status'), place: g('#f-place'), address: g('#f-address'), people: +g('#f-people') || 1, notes: g('#f-notes'), extra };
-  if (id) { Object.assign(S.bookings.find(b => b.id === id), data); toast('تم تعديل الحجز'); }
-  else { S.bookings.push({ id: uid(), created: Date.now(), ...data }); toast('تم حفظ الحجز'); }
-  save(); back();
+  let fx = null;
+  if (id) { const o = S.bookings.find(b => b.id === id), wasFull = pay(o)[0] === 'full', wasDone = o.status === 'done'; Object.assign(o, data); if (!wasDone && o.status === 'done') fx = () => partyDone(o); else if (!wasFull && pay(o)[0] === 'full') fx = () => partyPaid(o); toast('تم تعديل الحجز'); }
+  else { const n = { id: uid(), created: Date.now(), ...data }; S.bookings.push(n); fx = () => afterAdd(n); toast('تم حفظ الحجز'); }
+  save(); back(); if (fx) fx();
 }
 
 /* ---------- صفحة الحجز ---------- */
@@ -335,7 +370,7 @@ function detailHtml(b) {
   const [k, l] = pay(b), pc = +b.price > 0 ? Math.min(100, Math.round((+b.paid || 0) / (+b.price) * 100)) : 0;
   const ex = fobj().extra.filter(([key]) => b.extra && b.extra[key]);
   return `${topBar('تفاصيل الحجز', `<button data-a="edit" data-id="${b.id}" aria-label="تعديل">${ic('edit')}</button>`)}<div class="pad">
-  <div class="phd"><span class="av">${esc(first(b.name).charAt(0))}</span><div><b style="font-size:1.15rem">${esc(b.name)}</b><div class="sub">${esc(b.service)}${b.people > 1 ? ' · ' + b.people + ' أشخاص' : ''}</div></div></div>
+  <div class="phd"><span class="av">${esc(first(b.name).charAt(0))}</span><div><b style="font-size:1.15rem">${esc(b.name)}</b><div class="sub">${esc(b.service)}${b.people > 1 ? ' · ' + b.people + ' أشخاص' : ''}</div></div>${pa(hash(b.id))}${gico(b.service, 'di')}</div>
   <div class="card"><div class="kv"><span>${ic('calendar')} الموعد</span><b>${fmtD(pd(b.date))} · ${fmtT(b.time)}</b></div>
   <div class="kv"><span>${ic('pin')} المكان</span><b>${b.place === 'client' ? 'عند العميلة' : 'عندي'}${b.address ? ' · ' + esc(b.address) : ''}</b></div>
   <div class="kv"><span>${ic('clock')} الحالة</span><b>${ST[b.status]}</b></div></div>
@@ -345,8 +380,8 @@ function detailHtml(b) {
   ${b.method ? `<div class="kv"><span>طريقة الدفع</span><b>${esc(b.method)}</b></div>` : ''}
   ${rem(b) > 0 ? `<button class="btn pri" style="margin-top:8px" data-a="addPay" data-id="${b.id}">${ic('wallet')} سجّلي دفعة</button>` : ''}</div>
   ${ex.length || b.notes ? `<div class="card">${ex.map(([key, n]) => `<div class="kv"><span>${n}</span><b>${esc(b.extra[key])}</b></div>`).join('')}${b.notes ? `<div class="kv"><span>ملاحظات</span><b>${esc(b.notes)}</b></div>` : ''}</div>` : ''}
-  <div class="grid2" style="margin-bottom:8px"><button class="btn wa" data-a="wa" data-id="${b.id}">${ic('chat')} واتساب</button><a class="btn" href="tel:${esc(b.phone)}" style="text-decoration:none">${ic('phone')} اتصال</a>
-  <a class="btn" href="${esc(calUrl(b))}" target="_blank" rel="noopener" style="text-decoration:none">${ic('calendar')} للتقويم</a><button class="btn" data-a="edit" data-id="${b.id}">${ic('edit')} تعديل</button></div>
+  <div class="grid2" style="margin-bottom:8px"><button class="btn wa" data-a="wa" data-id="${b.id}">${ic('chat')} واتساب</button><a class="btn" href="tel:${esc(b.phone)}" style="text-decoration:none">${ic('phone')} اتصال</a><button class="btn" data-a="card" data-id="${b.id}">${ic('card')} بطاقة الموعد</button>
+  <a class="btn" href="${esc(calUrl(b))}" target="_blank" rel="noopener" style="text-decoration:none">${ic('calendar')} للتقويم</a></div>
   <div class="sub" style="margin:10px 0 4px">تغيير الحالة</div>
   <div class="chips" style="margin-bottom:14px">${['confirmed', 'done', 'postponed', 'cancelled'].map(s => `<button class="ch ${b.status === s ? 'on' : ''}" data-a="setSt" data-id="${b.id}" data-s="${s}">${ST[s]}</button>`).join('')}</div>
   <button class="btn bad" data-a="del" data-id="${b.id}">${ic('trash')} حذف الحجز</button></div>`;
@@ -378,7 +413,7 @@ function setTpl(id, k) {
 function openCust(key) {
   const c = customers().find(x => x.key === key); if (!c) return;
   const last = c.list[c.list.length - 1];
-  push({ html: () => `${topBar(esc(c.name))}<div class="pad"><div class="stats" style="margin-bottom:12px"><div><b>${c.list.length}</b><span>حجز</span></div><div><b>${c.visits}</b><span>زيارة</span></div><div><b>${num(c.total)}</b><span>مدفوع</span></div></div>
+  push({ html: () => `${topBar(esc(c.name))}<div class="pad">${strip(HS.cust, 'سجل حجوزاتها معك')}<div class="stats" style="margin-bottom:12px"><div><b>${c.list.length}</b><span>حجز</span></div><div><b>${c.visits}</b><span>زيارة</span></div><div><b>${num(c.total)}</b><span>مدفوع</span></div></div>
   <div class="grid2" style="margin-bottom:12px"><button class="btn pri" data-a="again" data-k="${encodeURIComponent(key)}">${ic('plus')} حجز جديد</button><a class="btn wa" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum(last.wa || c.phone)}">${ic('chat')} واتساب</a></div>
   ${c.list.slice().reverse().map(b => bcard(b, true)).join('')}</div>` });
 }
@@ -386,24 +421,26 @@ function openArchive() {
   const cur = ymd(todayD()).slice(0, 7), m = {};
   S.bookings.filter(b => b.date.slice(0, 7) < cur).forEach(b => (m[b.date.slice(0, 7)] = m[b.date.slice(0, 7)] || []).push(b));
   const ks = Object.keys(m).sort().reverse();
-  push({ html: () => `${topBar('الأرشيف')}<div class="pad">${ks.length ? `<label class="fld srch"><input type="search" placeholder="ابحثي باسم العميلة" data-filter=".bc,.mrow" aria-label="بحث"></label>` : ''}` +
+  push({ html: () => `${topBar('الأرشيف')}<div class="pad">${strip(HS.archive, 'كل أشهرك السابقة')}${ks.length ? `<label class="fld srch"><input type="search" placeholder="ابحثي باسم العميلة" data-filter=".bc,.mrow" aria-label="بحث"></label>` : ''}` +
     (ks.length ? ks.map(k => { const l = m[k].filter(active), y = k.slice(0, 4), mo = +k.slice(5) - 1; return `<button class="mrow" data-a="month" data-k="${k}" data-t="${esc(m[k].map(b => b.name).join(' '))}">${ic('archive')}<span><b>${MONTHS[mo]} ${y}</b><br><small>${l.length} حجز · مستلم ${num(l.reduce((s, b) => s + (+b.paid || 0), 0))} ${S.settings.currency}</small></span>${ic('arrow', 'fl')}</button>`; }).join('') : empty('الأرشيف فاضي، تنحفظ فيه حجوزات الأشهر السابقة')) + '</div>' });
 }
 function openMonth(k) {
   const l = S.bookings.filter(b => b.date.startsWith(k)).sort((a, b) => byT(b, a)), mo = +k.slice(5) - 1;
-  push({ html: () => `${topBar(`${MONTHS[mo]} ${k.slice(0, 4)}`)}<div class="pad"><label class="fld srch"><input type="search" placeholder="ابحثي باسم العميلة" data-filter=".bc" aria-label="بحث"></label>${l.map(b => bcard(b, true).replace('<button ', `<button data-t="${esc(b.name + ' ' + b.service)}" `)).join('')}</div>` });
+  push({ html: () => `${topBar(`${MONTHS[mo]} ${k.slice(0, 4)}`)}<div class="pad">${strip(mo + 1, `حجوزات ${MONTHS[mo]}`)}<label class="fld srch"><input type="search" placeholder="ابحثي باسم العميلة" data-filter=".bc" aria-label="بحث"></label>${l.map(b => bcard(b, true).replace('<button ', `<button data-t="${esc(b.name + ' ' + b.service)}" `)).join('')}</div>` });
 }
 function openSettings() {
   push({ html: settingsHtml });
 }
 function settingsHtml() {
   const s = S.settings, p = S.profile;
-  return `${topBar('الإعدادات')}<div class="pad">
+  return `${topBar('الإعدادات')}<div class="pad">${strip(HS.settings, 'بياناتك وخدماتك ودوامك')}
   <h2 class="sec" style="margin-top:0">بياناتك</h2>
   <label class="fld"><span>الاسم</span><input data-set="pname" value="${esc(p.name)}"></label>
   <label class="fld"><span>الجوال</span><input data-set="pphone" type="tel" value="${esc(p.phone)}"></label>
-  <label class="fld"><span>الإيميل (احتياطي)</span><input data-set="pemail" type="email" value="${esc(p.email)}"></label>
-  <h2 class="sec">المجال</h2><div class="chips">${Object.entries(FIELDS).map(([k, f]) => `<button class="ch ${p.field === k ? 'on' : ''}" data-a="chField" data-k="${k}">${f.label}</button>`).join('')}</div>
+  <label class="fld"><span>الإيميل (لإرسال نسخة من بياناتك)</span><input data-set="pemail" type="email" value="${esc(p.email)}"></label>
+  <button class="btn" data-a="mailData">${ic('mail')} أرسلي بياناتي على بريدي</button>
+  ${logoBox()}
+  ${BRAND ? '' : `<h2 class="sec">المجال</h2><div class="chips">${Object.entries(FIELDS).map(([k, f]) => `<button class="ch ${p.field === k ? 'on' : ''}" data-a="chField" data-k="${k}">${f.label}</button>`).join('')}</div>`}
   <h2 class="sec">الخدمات والأسعار</h2>${svcRows(s.services, 'set')}<button class="btn" data-a="addSvc" data-s="set">${ic('plus')} إضافة خدمة</button>
   <h2 class="sec">أيام الدوام وساعاته</h2><div class="dayc">${ORDER.map(i => `<button class="ch ${s.days.includes(i) ? 'on' : ''}" data-a="dayT" data-i="${i}">${DSHORT[i]}</button>`).join('')}</div>
   <div class="two" style="margin-top:8px"><label class="fld"><span>من</span><input type="time" data-set="from" value="${s.from}"></label><label class="fld"><span>إلى</span><input type="time" data-set="to" value="${s.to}"></label></div>
@@ -412,21 +449,32 @@ function settingsHtml() {
   <label class="fld" style="margin-top:12px"><span>العملة</span><input data-set="currency" value="${esc(s.currency)}"></label></div>`;
 }
 function svcRows(arr, scope) {
-  return arr.map((s, i) => `<div class="svr"><input data-sv="name" data-i="${i}" data-sc="${scope}" value="${esc(s.name)}" aria-label="اسم الخدمة"><input data-sv="price" data-i="${i}" data-sc="${scope}" type="number" inputmode="decimal" value="${s.price}" aria-label="السعر"><button data-a="delSvc" data-i="${i}" data-s="${scope}" aria-label="حذف">${ic('trash')}</button></div>`).join('');
+  return arr.map((s, i) => `<div class="svr ${BRAND ? '' : 'ws'}">${BRAND ? '' : `<span>${gico(s.name, 'bi')}</span>`}<input data-sv="name" data-i="${i}" data-sc="${scope}" value="${esc(s.name)}" aria-label="اسم الخدمة"><input data-sv="price" data-i="${i}" data-sc="${scope}" type="number" inputmode="decimal" min="0" placeholder="السعر" value="${+s.price || ''}" aria-label="السعر"><button data-a="delSvc" data-i="${i}" data-s="${scope}" aria-label="حذف">${ic('trash')}</button></div>`).join('');
 }
 
 /* ---------- النسخ الاحتياطي ---------- */
 function openBackup() {
   const last = S.settings.lastBackup ? new Date(S.settings.lastBackup) : null;
   sheet(`<h3>النسخة الاحتياطية</h3><div class="sub" style="margin-bottom:10px">${last ? 'آخر نسخة: ' + fmtD(last) : 'ما أخذتي نسخة بعد'}. الملف ينحفظ في جوالك، وتقدرين ترسلينه لنفسك على واتساب أو تحفظينه في درايف.</div>
-  <button class="btn pri" data-a="doBackup" style="margin-bottom:8px">${ic('download')} تحميل نسخة احتياطية</button>
-  <label class="btn" style="cursor:pointer">${ic('upload')} استرجاع من ملف<input type="file" id="rs-file" accept=".json,application/json" hidden></label>`,
+  ${PH.thumb.size ? `<button class="btn pri" data-a="doBackup" data-ph="1" style="margin-bottom:8px">${ic('download')} نسخة مع الصور (${PH.thumb.size})</button><button class="btn" data-a="doBackup" style="margin-bottom:8px">${ic('download')} نسخة بدون الصور، أخف</button>` : `<button class="btn pri" data-a="doBackup" style="margin-bottom:8px">${ic('download')} تحميل نسخة احتياطية</button>`}
+  <button class="btn" data-a="mailData" style="margin-bottom:8px">${ic('mail')} أرسلي بياناتي على بريدي</button>
+  <label class="btn" style="cursor:pointer">${ic('upload')} استرجاع من ملف<input type="file" id="rs-file" accept=".json,.txt,application/json,text/plain" hidden></label>`,
     () => { $('#rs-file').onchange = e => restore(e.target.files[0]); });
 }
-function doBackup() {
-  const blob = new Blob([JSON.stringify({ app: 'hajozati', v: 1, exported: new Date().toISOString(), data: S })], { type: 'application/json' });
+async function doBackup(withPh) {
+  const parts = [JSON.stringify({ app: 'hajozati', v: 1, exported: new Date().toISOString(), data: S }).slice(0, -1)];
+  if (withPh && PH.thumb.size) {
+    toast('نجهز النسخة مع الصور...');
+    try {
+      parts.push(',"photos":['); let c = 0;
+      for (const [k, t] of PH.thumb) { const full = await phGet(k); if (full) parts.push((c++ ? ',' : '') + JSON.stringify([k, full, t])); }
+      parts.push(']');
+    } catch (e) { return toast('ما قدرت أجهز الصور، جربي النسخة بدون صور'); }
+  }
+  parts.push('}');
+  const blob = new Blob(parts, { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `hajozati-backup-${ymd(new Date())}.json`;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   S.settings.lastBackup = Date.now(); save(); closeSheet(); toast('تم تجهيز النسخة الاحتياطية'); if (!OV.length) render();
 }
 function restore(file) {
@@ -436,7 +484,11 @@ function restore(file) {
     try {
       const o = JSON.parse(r.result);
       if (o.app !== 'hajozati' || !o.data || !Array.isArray(o.data.bookings)) throw 0;
-      ask(`رح ترجع ${o.data.bookings.length} حجز، وتستبدل الحجوزات الحالية. نكمل؟`, 'استرجاع', () => { S = merge(o.data); save(); OV.length = 0; drawOv(); toast('تم الاسترجاع'); }, true);
+      const ph = (Array.isArray(o.photos) ? o.photos : []).filter(p => Array.isArray(p) && p.length === 3 && typeof p[0] === 'string' && [p[1], p[2]].every(x => typeof x === 'string' && x.startsWith('data:image/')));
+      ask(`رح ترجع ${cnt(o.data.bookings.length)}${ph.length ? ` مع الصور (${ph.length})` : ''}، وتستبدل الحجوزات الحالية. نكمل؟`, 'استرجاع', async () => {
+        S = merge(o.data); save(); OV.length = 0; drawOv();
+        try { for (const [k, f, t] of ph) await phPut(k, f, t); syncAlbum(); render(); toast('تم الاسترجاع'); } catch (e) { render(); toast('رجعت الحجوزات، لكن بعض الصور ما انحفظت'); }
+      }, true);
     } catch (e) { toast('هذا الملف ما هو نسخة من حجوزاتي'); }
   };
   r.readAsText(file);
@@ -446,22 +498,25 @@ function installHow() {
 }
 
 /* ---------- البداية: الترحيب وإعداد أول مرة ---------- */
-function newOnb() { return { step: 0, name: '', phone: '', email: '', field: 'hair', services: FIELDS.hair.services.map(([n, p]) => ({ id: uid(), name: n, price: p })), days: [6, 0, 1, 2, 3, 4], from: '10:00', to: '21:00', dep: 30, backup: 'week', err: '' }; }
+function newOnb() { return { step: 0, name: BRAND ? BRAND.name : '', phone: '', email: '', field: 'hair', services: BRAND ? FIELDS.hair.services.map(([n, p]) => ({ id: uid(), name: n, price: p })) : [], days: [6, 0, 1, 2, 3, 4], from: '10:00', to: '21:00', dep: 30, backup: 'week', err: '' }; }
 function band(k) {
+  if (BRAND) { const st = U.onb.step, t = BRAND.tools; return `<div class="band">${tl(t[0])}<img class="pa" src="${hs({ 1: 7, 3: 2, 4: 3 }[st] || 1)}" alt="">${tl(t[st === 3 ? 1 : 2])}</div>`; }
   return `<div class="band">${FIELDS[k].tools.slice(0, 3).map(x => tl(x)).join('')}</div>`;
 }
 function vOnb() {
   const o = U.onb, f = FIELDS[o.field], st = o.step;
-  const dots = `<div class="stp">${[1, 3, 4].map(i => `<i class="${i === st ? 'a' : ''}"></i>`).join('')}</div>`;
+  const dots = `<div class="stp">${(BRAND ? [1, 3, 4] : [1, 2, 3, 4]).map(i => `<i class="${i === st ? 'a' : ''}"></i>`).join('')}</div>`;
+  if (st === 0 && BRAND) return `<div class="onb bw"><img class="bl" src="${BRAND.logo}" alt="شعار ${BRAND.name}"><div class="phd2"><div class="logo">حجوزاتي</div><p class="sub">مواعيدك ومدفوعاتك ورسائل عميلاتك، في مكان واحد</p></div><div class="bt">${BRAND.tools.map(t => tl(t)).join('')}</div><button class="btn pri go" data-a="onbNext">ابدئي</button></div>`;
   if (st === 0) {
-    const card = k => `<button class="pc ${k} ${o.field === k ? 'on' : ''}" data-a="onbField" data-k="${k}" aria-pressed="${o.field === k}"><img src="art/${k === 'hair' ? 'hair-card' : 'face'}.png" alt=""><span>${FIELDS[k].label}</span></button>`;
+    const card = k => `<button class="pc ${k} ${o.field === k ? 'on' : ''}" data-a="onbField" data-k="${k}" aria-pressed="${o.field === k}"><img src="${k === 'hair' ? 'hair-card' : 'face'}.png" alt=""><span>${FIELDS[k].label}</span></button>`;
     const chip = k => `<button class="pk ${o.field === k ? 'on' : ''}" data-a="onbField" data-k="${k}" aria-pressed="${o.field === k}">${FIELDS[k].tools.slice(0, 1).map(t => tl(t)).join('')}${FIELDS[k].label}</button>`;
     return `<div class="onb pick"><div class="phd"><div class="logo">حجوزاتي</div><p class="sub">مواعيدك ومدفوعاتك ورسائل عميلاتك، في مكان واحد</p></div><h1>وش مجال شغلك؟</h1><div class="big">${card('hair')}${card('makeup')}</div><div class="sm">${chip('ads')}${chip('other')}</div><button class="btn pri go" data-a="onbNext">ابدئي</button></div>`;
   }
   let body = '';
-  if (st === 1) body = `<h1>عرّفينا عليك</h1><label class="fld"><span>الاسم</span><input data-o="name" value="${esc(o.name)}" autocomplete="name"></label><label class="fld"><span>رقم الجوال</span><input data-o="phone" type="tel" inputmode="tel" value="${esc(o.phone)}"></label><label class="fld"><span>الإيميل (اختياري)</span><input data-o="email" type="email" value="${esc(o.email)}"></label><div class="sub">الإيميل احتياطي فقط.</div>`;
-  if (st === 2) body = `<h1>وش مجال شغلك؟</h1><div class="fc">${Object.entries(FIELDS).map(([k, x]) => `<button class="fcard ${o.field === k ? 'on' : ''}" data-a="onbField" data-k="${k}"><span class="pair">${x.tools.slice(0, 2).map(t => tl(t)).join('')}</span>${x.label}</button>`).join('')}</div><div class="sub">أول ما تختارين، تتغير الألوان والرسومات والخدمات الجاهزة.</div>`;
-  if (st === 3) body = `<h1>خدماتك وأسعارها</h1>${svcRows(o.services, 'onb')}<button class="btn" data-a="addSvc" data-s="onb">${ic('plus')} إضافة خدمة</button><div class="sub">تقدرين تغيّرينها بأي وقت.</div>`;
+  if (st === 1) body = `<h1>عرّفينا عليك</h1><label class="fld"><span>الاسم</span><input data-o="name" value="${esc(o.name)}" autocomplete="name"></label><label class="fld"><span>رقم الجوال</span><input data-o="phone" type="tel" inputmode="tel" value="${esc(o.phone)}"></label><label class="fld"><span>الإيميل (اختياري)</span><input data-o="email" type="email" value="${esc(o.email)}"></label><div class="sub mailn">${ic('mail')}<span>الهدف من الإيميل: إذا طلبتِ إرسال بياناتك، نجهز لك نسخة منها ترسلينها على هذا البريد.</span></div>`;
+  if (st === 2) { const cat = CATALOG[o.field], own = o.services.filter(s => !cat.includes(s.name)).map(s => s.name);
+    body = `<h1>وش الخدمات اللي تسوينها؟</h1><div class="sub">اختاري شغلك أنتِ بس، وعليه نرتب لك الحجز وأقسام ألبوم أعمالك.</div><div class="svp">${[...cat, ...own].map(n => { const on = o.services.some(s => s.name === n); return `<button class="${on ? 'on' : ''}" data-a="onbSvc" data-n="${esc(n)}" aria-pressed="${on}">${sico(n)}<span>${esc(n)}</span>${on ? ic('check') : ''}</button>`; }).join('')}</div><div class="svn"><input id="s-new" placeholder="خدمة ثانية؟ اكتبيها" aria-label="خدمة ثانية"><button class="btn" data-a="onbSvcAdd">${ic('plus')} إضافة</button></div>`; }
+  if (st === 3) body = `<h1>${BRAND ? 'خدماتك وأسعارها' : 'أسعار خدماتك'}</h1>${svcRows(o.services, 'onb')}<button class="btn" data-a="addSvc" data-s="onb">${ic('plus')} إضافة خدمة</button><div class="sub">${BRAND ? 'أضيفي كل خدمة تسوينها، وتقدرين' : 'تقدرين'} تغيّرينها بأي وقت.</div>`;
   if (st === 4) body = `<h1>دوامك والعربون</h1><div class="dayc">${ORDER.map(i => `<button class="ch ${o.days.includes(i) ? 'on' : ''}" data-a="onbDay" data-i="${i}">${DSHORT[i]}</button>`).join('')}</div><div class="two"><label class="fld"><span>من</span><input type="time" data-o="from" value="${o.from}"></label><label class="fld"><span>إلى</span><input type="time" data-o="to" value="${o.to}"></label></div>
   <h2 class="sec" style="margin-top:0">العربون الافتراضي</h2><div class="chips">${[0, 30, 50].map(n => `<button class="ch ${o.dep === n ? 'on' : ''}" data-a="onbDep" data-n="${n}">${n ? n + '%' : 'بدون'}</button>`).join('')}</div>
   <h2 class="sec">تذكير النسخة الاحتياطية</h2><div class="chips">${[['week', 'كل أسبوع'], ['month', 'كل شهر']].map(([k, n]) => `<button class="ch ${o.backup === k ? 'on' : ''}" data-a="onbBk" data-k="${k}">${n}</button>`).join('')}</div>`;
@@ -470,9 +525,10 @@ function vOnb() {
 function onbNext() {
   const o = U.onb;
   if (o.step === 1) { if (!o.name.trim()) { o.err = 'اكتبي اسمك'; return render(); } if (!o.phone.trim()) { o.err = 'اكتبي رقم جوالك'; return render(); } }
-  if (o.step === 3) o.services = o.services.filter(s => s.name.trim());
+  if (o.step === 2) { const v = $('#s-new'); if (v && v.value.trim() && !o.services.some(s => s.name === v.value.trim())) o.services.push({ id: uid(), name: v.value.trim(), price: 0 }); if (!o.services.length) { o.err = 'اختاري خدمة وحدة على الأقل'; return render(); } }
+  if (o.step === 3) { o.services = o.services.filter(s => s.name.trim()); if (!o.services.length) { o.err = 'أضيفي خدمة وحدة على الأقل'; return render(); } }
   o.err = '';
-  if (o.step < 4) { o.step = o.step === 1 ? 3 : o.step + 1; window.scrollTo(0, 0); return render(); }
+  if (o.step < 4) { o.step = BRAND && o.step === 1 ? 3 : o.step + 1; window.scrollTo(0, 0); return render(); }
   S.profile = { name: o.name.trim(), phone: o.phone.trim(), email: o.email.trim(), field: o.field };
   Object.assign(S.settings, { services: o.services, days: o.days, from: o.from, to: o.to, depositPct: o.dep, backup: o.backup, lastBackup: Date.now() });
   save(); U.tab = 'home'; render(); toast('أهلًا فيك في حجوزاتي');
@@ -480,7 +536,7 @@ function onbNext() {
 
 /* ---------- الأحداث ---------- */
 const A = {
-  tab: d => { U.tab = d.k; window.scrollTo(0, 0); render(); },
+  tab: d => { U.anim = U.tab !== d.k; U.tab = d.k; window.scrollTo(0, 0); render(); },
   add: () => openForm(null, {}),
   addOn: d => openForm(null, { date: d.d }),
   open: d => openDetail(d.id),
@@ -499,9 +555,9 @@ const A = {
   cust: d => openCust(decodeURIComponent(d.k)),
   again: d => { const c = customers().find(x => x.key === decodeURIComponent(d.k)); openForm(null, { name: c.name, phone: c.phone }); },
   archive: () => openArchive(), month: d => openMonth(d.k),
-  settings: () => openSettings(), backup: () => openBackup(), doBackup: () => doBackup(),
+  settings: () => openSettings(), backup: () => openBackup(), doBackup: d => doBackup(d.ph === '1'),
   /* نموذج الحجز */
-  fsvc: d => { $('#f-service').value = d.n; if (!+$('#f-price').value) { $('#f-price').value = d.p; $('#f-price').dispatchEvent(new Event('input')); } },
+  fsvc: d => { $('#f-service').value = d.n; if (!+$('#f-price').value) { $('#f-price').value = +d.p || ''; $('#f-price').dispatchEvent(new Event('input')); } },
   fdate: d => { $('#f-date').value = ymd(addD(todayD(), +d.n)); $('#f-date').dispatchEvent(new Event('input')); },
   fdep: () => { const p = +$('#f-price').value || 0; if (!p) { $('#f-err').textContent = 'اكتبي السعر أول'; return; } $('#f-err').textContent = ''; $('#f-paid').value = Math.round(p * S.settings.depositPct / 100); $('#f-paid').dispatchEvent(new Event('input')); },
   ffull: () => { const p = +$('#f-price').value || 0; if (!p) { $('#f-err').textContent = 'اكتبي السعر أول'; return; } $('#f-err').textContent = ''; $('#f-paid').value = p; $('#f-paid').dispatchEvent(new Event('input')); },
@@ -514,27 +570,30 @@ const A = {
   savePay: d => {
     const v = +$('#p-amt').value; if (!(v > 0)) { $('#p-err').textContent = 'اكتبي مبلغ أكبر من صفر'; return; }
     const b = S.bookings.find(x => x.id === d.id); b.paid = (+b.paid || 0) + v; if (b.status === 'pending') b.status = 'confirmed';
-    save(); closeSheet(); drawOv(); toast('تم تسجيل الدفعة');
+    save(); closeSheet(); drawOv(true); if (pay(b)[0] === 'full') partyPaid(b); else toast('تم تسجيل الدفعة');
   },
-  setSt: d => { S.bookings.find(x => x.id === d.id).status = d.s; save(); drawOv(); toast('تم تغيير الحالة'); if (d.s === 'postponed' || d.s === 'cancelled') openWA(d.id, d.s === 'postponed' ? 'postpone' : 'cancel'); },
+  setSt: d => { const b = S.bookings.find(x => x.id === d.id), was = b.status; b.status = d.s; save(); drawOv(true); if (d.s === 'done') { if (was !== 'done') partyDone(b); return; } toast('تم تغيير الحالة'); if (d.s === 'postponed' || d.s === 'cancelled') openWA(d.id, d.s === 'postponed' ? 'postpone' : 'cancel'); },
   del: d => ask('تبين تحذفين هذا الحجز؟ ما ينرجع بعد الحذف.', 'احذفي', () => { S.bookings = S.bookings.filter(x => x.id !== d.id); save(); OV.length = 0; drawOv(); toast('تم الحذف'); }, true),
   wa: d => openWA(d.id),
   tpl: d => setTpl(d.id, d.k),
   /* الإعدادات */
-  chField: d => { S.profile.field = d.k; document.documentElement.dataset.theme = d.k; save(); drawOv(); },
-  addSvc: d => { const arr = d.s === 'onb' ? U.onb.services : S.settings.services; arr.push({ id: uid(), name: '', price: 0 }); if (d.s === 'onb') render(); else { save(); drawOv(); } },
-  delSvc: d => { const arr = d.s === 'onb' ? U.onb.services : S.settings.services; arr.splice(+d.i, 1); if (d.s === 'onb') render(); else { save(); drawOv(); } },
-  dayT: d => { const a = S.settings.days, i = +d.i; S.settings.days = a.includes(i) ? a.filter(x => x !== i) : [...a, i]; save(); drawOv(); },
-  dep: d => { S.settings.depositPct = +d.n; save(); drawOv(); },
-  bkSet: d => { S.settings.backup = d.k; save(); drawOv(); },
+  chField: d => { S.profile.field = d.k; document.documentElement.dataset.theme = d.k; save(); drawOv(true); },
+  addSvc: d => { const arr = d.s === 'onb' ? U.onb.services : S.settings.services; arr.push({ id: uid(), name: '', price: 0 }); if (d.s === 'onb') render(); else { save(); drawOv(true); } },
+  delSvc: d => { const arr = d.s === 'onb' ? U.onb.services : S.settings.services; arr.splice(+d.i, 1); if (d.s === 'onb') render(); else { save(); drawOv(true); } },
+  dayT: d => { const a = S.settings.days, i = +d.i; S.settings.days = a.includes(i) ? a.filter(x => x !== i) : [...a, i]; save(); drawOv(true); },
+  dep: d => { S.settings.depositPct = +d.n; save(); drawOv(true); },
+  bkSet: d => { S.settings.backup = d.k; save(); drawOv(true); },
   /* الترحيب */
   onbNext: () => onbNext(),
-  onbBack: () => { U.onb.step = U.onb.step === 3 ? 1 : U.onb.step - 1; render(); },
-  onbField: d => { const o = U.onb; o.field = d.k; o.services = FIELDS[d.k].services.map(([n, p]) => ({ id: uid(), name: n, price: p })); render(); },
+  onbBack: () => { U.onb.step = BRAND && U.onb.step === 3 ? 1 : U.onb.step - 1; render(); },
+  onbField: d => { const o = U.onb; o.field = d.k; o.services = []; render(); },
+  onbSvc: d => { const o = U.onb, i = o.services.findIndex(s => s.name === d.n); if (i >= 0) o.services.splice(i, 1); else o.services.push({ id: uid(), name: d.n, price: 0 }); o.err = ''; render(); },
+  onbSvcAdd: () => { const v = $('#s-new').value.trim(); if (!v) return; if (!U.onb.services.some(s => s.name === v)) U.onb.services.push({ id: uid(), name: v, price: 0 }); render(); },
   onbDay: d => { const o = U.onb, i = +d.i; o.days = o.days.includes(i) ? o.days.filter(x => x !== i) : [...o.days, i]; render(); },
   onbDep: d => { U.onb.dep = +d.n; render(); },
   onbBk: d => { U.onb.backup = d.k; render(); }
 };
+Object.assign(A, EXTRA);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const fn = A[el.dataset.a]; if (fn) { if (el.tagName === 'A') return; fn(el.dataset, e); }
@@ -554,9 +613,9 @@ document.addEventListener('input', e => {
 /* ---------- بيانات تجريبية للمعاينة فقط (?demo=hair أو makeup أو ads) ---------- */
 function demo(f) {
   const d = defaults(), fk = FIELDS[f] ? f : 'hair', t = todayD();
-  d.profile = { name: { hair: 'سارة المطيري', makeup: 'ريم العتيبي', ads: 'نوف القحطاني', other: 'منى الدوسري' }[fk], phone: '0500000000', email: '', field: fk };
-  d.settings.services = FIELDS[fk].services.map(([n, p]) => ({ id: uid(), name: n, price: p }));
-  d.settings.lastBackup = Date.now();
+  d.profile = { name: BRAND ? BRAND.name : { hair: 'سارة المطيري', makeup: 'ريم العتيبي', ads: 'نوف القحطاني', other: 'منى الدوسري' }[fk], phone: '0500000000', email: '', field: fk };
+  d.settings.services = FIELDS[fk].services.map(([n, p]) => ({ id: uid(), name: n, price: p || 800 }));
+  d.settings.lastBackup = Date.now(); d.settings.goal = 12;
   const sv = d.settings.services, N = ['نورة', 'لمى', 'ريما', 'هند', 'جود', 'أمل', 'دانة', 'غادة', 'شهد', 'لينا'];
   const mk = (off, time, ni, si, paid, status = 'confirmed') => { const s = sv[si % sv.length]; return { id: uid(), name: N[ni % N.length], phone: '05' + (10000000 + ni * 1234567).toString().slice(0, 8), wa: '', service: s.name, price: s.price, paid: paid === 'f' ? s.price : paid, date: ymd(addD(t, off)), time, duration: 60, place: ni % 3 === 2 ? 'client' : 'me', address: '', people: 1, method: '', status, notes: '', extra: {} }; };
   d.bookings = [mk(0, '14:00', 0, 2, 100), mk(0, '17:00', 1, 0, 'f'), mk(1, '11:00', 2, 1, 0, 'pending'), mk(2, '16:30', 3, 3, 150), mk(3, '13:00', 4, 4, 'f'), mk(5, '18:00', 5, 0, 40), mk(-2, '15:00', 6, 2, 'f', 'done'), mk(-4, '12:00', 7, 1, 30, 'done'),
@@ -572,15 +631,18 @@ function applyView(v) {
     home: () => { }, bookings: () => { U.tab = 'bookings'; }, month: () => { U.tab = 'bookings'; U.bTab = 'month'; }, list: () => { U.tab = 'bookings'; U.bTab = 'list'; },
     customers: () => { U.tab = 'customers'; }, more: () => { U.tab = 'more'; },
     add: () => openForm(null, {}), detail: () => openDetail(first0.id), wa: () => { openDetail(first0.id); openWA(first0.id); },
-    archive: () => openArchive(), settings: () => openSettings(), backup: () => { U.tab = 'more'; openBackup(); }, pay: () => { openDetail(first0.id); openPay(first0.id); }
+    archive: () => openArchive(), settings: () => openSettings(), backup: () => { U.tab = 'more'; openBackup(); }, pay: () => { openDetail(first0.id); openPay(first0.id); },
+    album: () => openAlbum(), summary: () => openSummary(), goal: () => openGoal(), card: () => A.card({ id: first0.id }), party: () => partyDone(Object.assign(first0, { status: 'done' })), photo: () => openPhoto(works()[0].id), sec: () => openSec(S.settings.services[0].name), secnew: () => { openAlbum(); albSheet(); }, secedit: () => { openAlbum(); openSec(S.settings.services[1].name); albSheet(U.sec); }
   };
   if (map[v]) map[v]();
 }
-function init() {
-  S = load();
+async function init() {
+  S = load(); U.anim = true;
   if (!S.profile) U.onb = newOnb();
-  if (VIEW) applyView(VIEW);
   render();
+  await phInit(); syncAlbum();
+  if (S.profile && PH.thumb.size && !OV.length && !$('#sheet').innerHTML) render();
+  if (VIEW) { applyView(VIEW); if (!OV.length) render(); }
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 init();
