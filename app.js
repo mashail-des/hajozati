@@ -38,7 +38,7 @@ const FIELDS = {
     extra: [['occasion', 'المناسبة'], ['skin', 'لون البشرة'], ['style', 'الستايل المطلوب'], ['allergy', 'حساسية من المنتجات']]
   },
   ads: {
-    label: 'إعلانات', tools: ['mg', 'pn'], tools2: ['pn'],
+    label: 'إعلانات', tools: ['p-mega', 'p-target', 'p-phone'], tools2: ['p-phone'],
     services: [['تصميم إعلان', 200], ['تصميم شعار', 400], ['طباعة', 150], ['تصوير منتج', 300]],
     extra: [['brief', 'وصف الطلب'], ['sizes', 'المقاسات'], ['deadline', 'الموعد النهائي']]
   },
@@ -63,7 +63,7 @@ const TPL = [
 
 /* ---------- أدوات صغيرة ---------- */
 const ic = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const ART = { 'a-dryer': 'h-dryer', 'a-comb': 'h-brush', 'a-flower': 'h-shampoo', 'a-lipstick': 'mk-lipstick', 'a-gloss': 'mk-gloss', 'a-mascara': 'mk-mascara', 'a-nail': 'mk-nail', 'z-dryer': 'foz-dryer', 'z-iron': 'foz-iron', 'z-brush': 'foz-brush' };
+const ART = { 'a-dryer': 'h-dryer', 'a-comb': 'h-brush', 'a-flower': 'h-scis', 'a-lipstick': 'mk-lipstick', 'a-gloss': 'mk-palette', 'a-mascara': 'mk-mascara', 'a-nail': 'mk-nail', 'p-mega': 'pr-mega', 'p-target': 'pr-target', 'p-phone': 'pr-phone', 'z-dryer': 'foz-dryer', 'z-iron': 'foz-iron', 'z-brush': 'foz-brush' };
 if (BRAND) Object.assign(FIELDS.hair, { tools: BRAND.tools, services: [['تسريحة شعر', 0]], extra: [['hairLen', 'طول الشعر ونوعه'], ['look', 'التسريحة المطلوبة'], ['acc', 'الإكسسوارات']] });
 /* الخدمات اللي نسأل عنها في التهيئة، وأيقونة كل خدمة */
 const CATALOG = {
@@ -73,11 +73,12 @@ const CATALOG = {
 };
 /* استيكر كل خدمة: من اسمها، والميكب له استيكراته */
 const STK = [[/عروس|زفاف|ملكة|خطوبة/, 'bride', 'mbride'], [/تجربة/, 'care', 'trial'], [/خفيف|ناعم|نهاري/, 'style', 'light'], [/سهرة|تسريح|رفع|شنيون|ضفير/, 'style', 'evening'], [/قص/, 'cut'], [/سشوار|استشوار|إستشوار/, 'dry'], [/صبغ|لون|هايلايت|بلياج|ميش/, 'dye'], [/ويفي|كيرلي|تمويج|لف/, 'wavy'], [/كيراتين|فرد/, 'keratin'], [/بروتين|علاج|حمام|ماسك/, 'protein'], [/رموش|مسكرا/, 'lash'], [/حواجب|حاجب/, 'brow'], [/أظافر|اظافر|مناكير|بديكير/, 'nail'], [/بشرة|تنظيف|عناية/, 'skin'], [/شفاه|شفايف|روج|توريد/, 'lips'], [/ميكب|مكياج/, 'evening']];
-const stkName = n => { const m = theField() === 'makeup', h = STK.find(s => s[0].test(n)); return h ? (m && h[2]) || h[1] : { hair: 'care', makeup: 'mk' }[theField()]; };
+const STP = [[/شعار|هوية|لوقو|لوغو/, 'target'], [/طباع|كرت|كروت|بروشور|فلاير|بنر|لوح/, 'mail'], [/فيديو|موشن|مونتاج|ريل/, 'video'], [/تصوير|منتج/, 'box'], [/سوشال|حساب|ستوري|سناب|انستق|محتوى/, 'phone'], [/تسويق|حمل/, 'magnet'], [/متجر|موقع|محل/, 'shop'], [/عرض|عروض|خصم/, 'tag'], [/هدي|هدايا|توزيع/, 'gift'], [/تقرير|تحليل|دراسة/, 'chart']];
+const stkName = n => { if (theField() === 'ads') return 'pr' + (STP.find(s => s[0].test(n)) || [0, 'mega'])[1];  const m = theField() === 'makeup', h = STK.find(s => s[0].test(n)); return h ? (m && h[2]) || h[1] : { hair: 'care', makeup: 'mk' }[theField()]; };
 const theField = () => (S && S.profile ? S.profile.field : U.onb && U.onb.field) || 'hair';
 const gico = (n, c) => BRAND || !String(n).trim() ? '' : sico(n, c);
-const sico = (n, c = 'si') => { const k = stkName(n); return k ? `<img class="${c}" src="st-${k}.webp" alt="">` : tl(FIELDS[theField()].tools[0], c); };
-const tl = (n, c = '') => ART[n] ? `<img class="tl ${c}" src="${ART[n]}.png" alt="" aria-hidden="true">` : `<svg class="tl ${c}" aria-hidden="true"><use href="#t-${n}"/></svg>`;
+const sico = (n, c = 'si') => { const k = stkName(n); return k ? `<img class="${c}" src="${icn(`st-${k}.webp`)}" alt="">` : tl(FIELDS[theField()].tools[0], c); };
+const tl = (n, c = '') => ART[n] ? `<img class="tl ${c}" src="${icn(ART[n] + '.png')}" alt="" aria-hidden="true">` : `<svg class="tl ${c}" aria-hidden="true"><use href="#t-${n}"/></svg>`;
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const pd = s => { const [a, b, c] = s.split('-').map(Number); return new Date(a, b - 1, c); };
@@ -100,6 +101,7 @@ function defaults() {
     settings: { services: [], days: [6, 0, 1, 2, 3, 4], from: '10:00', to: '21:00', depositPct: 30, backup: 'week', lastBackup: 0, currency: 'ر.س', tipHidden: false, goal: 0, logo: '', logoLight: false },
     album: [],
     secs: { added: [], hidden: [], covers: {} },
+    sub: null,
     bookings: []
   };
 }
@@ -111,7 +113,7 @@ function merge(o) {
   for (const [k, c] of Object.entries(sc.covers || {})) if (c && (c.t === 'none' || (c.t === 'stk' && /^[a-z]+$/.test(c.v)) || (c.t === 'img' && /^data:image\/jpeg;base64,/.test(c.v)))) covers[k] = { t: c.t, v: c.v };
   const secs = { added: strs(sc.added), hidden: strs(sc.hidden), covers };
   if (BRAND && o.profile) o.profile.field = 'hair';
-  return { profile: o.profile || null, settings: st, secs, album: Array.isArray(o.album) ? o.album.filter(w => w && typeof w.id === 'string') : [], bookings: Array.isArray(o.bookings) ? o.bookings : [] };
+  return { sub: subClean(o.sub), profile: o.profile || null, settings: st, secs, album: Array.isArray(o.album) ? o.album.filter(w => w && typeof w.id === 'string') : [], bookings: Array.isArray(o.bookings) ? o.bookings : [] };
 }
 function load() {
   if (DEMO) return demo(DEMO);
@@ -154,7 +156,7 @@ function fillTpl(t, b) {
 
 /* ---------- تنبيهات ---------- */
 function alerts() {
-  const out = [], now = new Date(), t0 = todayD(), td = ymd(t0), tom = ymd(addD(t0, 1));
+  const sa = subAlert(), out = sa ? [sa] : [], now = new Date(), t0 = todayD(), td = ymd(t0), tom = ymd(addD(t0, 1));
   const bs = S.bookings.filter(active);
   bs.filter(b => b.date === td && b.status !== 'done').sort(byT).forEach(b => {
     const m = (startDT(b) - now) / 60000;
@@ -172,6 +174,7 @@ function alerts() {
 /* ---------- العرض العام ---------- */
 function render() {
   document.documentElement.dataset.theme = BRAND ? BRAND.theme : (S.profile ? S.profile.field : (U.onb && U.onb.field)) || 'hair';
+  skin();
   const meta = $('meta[name=theme-color]'); if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--pri').trim() || '#8E5A52';
   const app = $('#app');
   if (!S.profile) { app.innerHTML = vOnb(); return; }
@@ -181,7 +184,7 @@ function nav() {
   const it = (k, i, l) => `<button class="ni ${U.tab === k ? 'on' : ''}" data-a="tab" data-k="${k}">${ic(i)}<span>${l}</span></button>`;
   return `<nav class="nav">${it('home', 'home', 'الرئيسية')}${it('bookings', 'calendar', 'الحجوزات')}<button class="fab" data-a="add" aria-label="حجز جديد">${ic('plus')}</button>${it('customers', 'users', 'العميلات')}${it('more', 'menu', 'المزيد')}</nav>`;
 }
-function empty(msg) { const k = S.profile && S.profile.field, big = BRAND ? hs(hash(msg)) : { hair: 'hair-card.png', makeup: 'face.png' }[k]; return `<div class="empty">${big ? `<img class="hero-art" src="${big}" alt="">` : tl(fobj().tools[0])}<p>${msg}</p></div>`; }
+function empty(msg) { const k = S.profile && S.profile.field, big = BRAND ? hs(hash(msg)) : { hair: 'hair-wide.webp', makeup: 'makeup-wide.webp', ads: 'pr-wide.webp' }[k]; return `<div class="empty">${big ? `<img class="hero-art" src="${icn(big)}" alt="">` : tl(fobj().tools[0])}<p>${msg}</p></div>`; }
 function bcard(b, showDate) {
   const [k, l] = pay(b), t = fmtT(b.time).split(' ');
   return `<button class="bc ${b.status === 'cancelled' ? 'x' : ''}" data-a="open" data-id="${b.id}"><div class="tm"><b>${t[0]}</b><small>${t[1]}</small></div>${gico(b.service, 'bi')}<div class="mid"><strong>${esc(b.name)}</strong><span>${esc(b.service)}${showDate ? ' · ' + shortD(b.date) : ''}</span></div><div class="end">${(+b.price > 0) ? `<span class="pill ${k}">${l}</span>` : ''}${b.status !== 'confirmed' ? `<span class="pill st">${ST[b.status]}</span>` : ''}</div></button>`;
@@ -214,7 +217,7 @@ function vHome() {
   <h2 class="sec">حجوزات اليوم</h2>${td.length ? timeline(td) : empty('يومك فاضي، وقت الراحة')}
   <h2 class="sec">هدف الشهر</h2>${goalCard()}${homeWorks()}
   <h2 class="sec">هذا الأسبوع</h2><div class="wk">${strip}</div>
-  <div class="sech"><h2 class="sec">${MONTHS[t0.getMonth()]}</h2><button data-a="summary">ملخص الشهر</button></div><div class="stats"><div><b>${mb.length}</b><span>حجز</span></div><div><b>${num(got)}</b><span>مستلم</span></div><div><b>${num(left)}</b><span>متبقي</span></div></div>`;
+  <div class="sech"><h2 class="sec">${MONTHS[t0.getMonth()]}</h2><button data-a="summary">ملخص الشهر</button></div><div class="stats"><div><b>${mb.length}</b><span>${mb.length > 2 && mb.length < 11 ? 'حجوزات' : 'حجز'}</span></div><div><b>${num(got)}</b><span>مستلم</span></div><div><b>${num(left)}</b><span>متبقي</span></div></div>`;
 }
 
 /* ---------- الحجوزات ---------- */
@@ -227,7 +230,7 @@ function vWeek() {
   let h = `<div class="nv"><button data-a="wn" data-n="-1" aria-label="الأسبوع السابق">${ic('arrow')}</button><b>${rangeLbl(U.ws)}</b><button data-a="wn" data-n="1" aria-label="الأسبوع التالي">${ic('arrow', 'fl')}</button></div>`;
   for (let i = 0; i < 7; i++) {
     const d = addD(U.ws, i), k = ymd(d), l = S.bookings.filter(b => b.date === k).sort(byT);
-    h += `<div class="dy ${k === U.sel ? 'sel' : ''}"><div class="dh"><b>${DAYS[d.getDay()]} ${d.getDate()}</b><small>${l.length ? l.length + ' حجز' : 'لا حجوزات'}</small></div>${l.map(b => bcard(b)).join('')}</div>`;
+    h += `<div class="dy ${k === U.sel ? 'sel' : ''}"><div class="dh"><b>${DAYS[d.getDay()]} ${d.getDate()}</b><small>${l.length ? cnt(l.length) : 'لا حجوزات'}</small></div>${l.map(b => bcard(b)).join('')}</div>`;
   }
   return h;
 }
@@ -267,13 +270,13 @@ function customers() {
 function vCust() {
   const l = customers();
   return `${pgH('العميلات', HS.customers)}${l.length ? `<label class="fld srch"><input type="search" placeholder="ابحثي بالاسم أو الرقم" data-filter=".mrow" aria-label="بحث"></label>` : ''}` +
-    (l.length ? l.map(c => `<button class="mrow" data-a="cust" data-k="${encodeURIComponent(c.key)}" data-t="${esc(c.name + ' ' + c.phone)}"><span class="av">${esc(first(c.name).charAt(0))}</span><span><b>${esc(c.name)}</b><br><small>${c.list.length} حجز · آخر حجز ${shortD(c.last)}</small></span><small>${num(c.total)} ${S.settings.currency}</small></button>`).join('') : empty('ما في عميلات بعد، تظهر هنا مع أول حجز'));
+    (l.length ? l.map(c => `<button class="mrow" data-a="cust" data-k="${encodeURIComponent(c.key)}" data-t="${esc(c.name + ' ' + c.phone)}"><span class="av">${esc(first(c.name).charAt(0))}</span><span><b>${esc(c.name)}</b><br><small>${cnt(c.list.length)} · آخر حجز ${shortD(c.last)}</small></span><small>${num(c.total)} ${S.settings.currency}</small></button>`).join('') : empty('ما في عميلات بعد، تظهر هنا مع أول حجز'));
 }
 
 /* ---------- المزيد ---------- */
 function vMore() {
   const row = (a, i, t, s) => `<button class="mrow" data-a="${a}">${ic(i)}<span><b>${t}</b><br><small>${s}</small></span>${ic('arrow', 'fl')}</button>`;
-  return `${pgH('المزيد', HS.more)}${row('album', 'camera', 'ألبوم أعمالي', 'صور قبل وبعد لشغلك')}${row('summary', 'chart', 'ملخص الشهر', BRAND ? 'حجوزاتك ودخلك وأكثر يوم مزدحم' : 'حجوزاتك ودخلك وأكثر خدمة انطلبت')}${row('goal', 'target', 'هدف الشهر', 'كم حجز ودك توصلين له')}${row('archive', 'archive', 'الأرشيف', 'حجوزات الأشهر السابقة')}${row('settings', 'gear', 'الإعدادات', 'الخدمات والأسعار والدوام والعربون')}${row('backup', 'download', 'نسخة احتياطية واسترجاع', 'احفظي حجوزاتك أو أرجعيها')}${row('tipHow', 'device', 'أضيفيها لشاشة الجوال', 'عشان تفتح مثل التطبيق')}`;
+  return `${pgH('المزيد', HS.more)}${BRAND ? '' : row('sub', 'card', 'اشتراكي', subFree() || !S.sub ? 'الباقات وكود التفعيل' : subLeft() > 0 ? `باقي لك ${daysTxt(subLeft())}` : 'انتهى، جددي اشتراكك')}${row('album', 'camera', 'ألبوم أعمالي', 'صور قبل وبعد لشغلك')}${row('summary', 'chart', 'ملخص الشهر', BRAND ? 'حجوزاتك ودخلك وأكثر يوم مزدحم' : 'حجوزاتك ودخلك وأكثر خدمة انطلبت')}${row('goal', 'target', 'هدف الشهر', 'كم حجز ودك توصلين له')}${row('archive', 'archive', 'الأرشيف', 'حجوزات الأشهر السابقة')}${row('settings', 'gear', 'الإعدادات', 'الخدمات والأسعار والدوام والعربون')}${row('backup', 'download', 'نسخة احتياطية واسترجاع', 'احفظي حجوزاتك أو أرجعيها')}${row('tipHow', 'device', 'أضيفيها لشاشة الجوال', 'عشان تفتح مثل التطبيق')}`;
 }
 
 /* ---------- الطبقات: صفحات كاملة ---------- */
@@ -413,7 +416,7 @@ function setTpl(id, k) {
 function openCust(key) {
   const c = customers().find(x => x.key === key); if (!c) return;
   const last = c.list[c.list.length - 1];
-  push({ html: () => `${topBar(esc(c.name))}<div class="pad">${strip(HS.cust, 'سجل حجوزاتها معك')}<div class="stats" style="margin-bottom:12px"><div><b>${c.list.length}</b><span>حجز</span></div><div><b>${c.visits}</b><span>زيارة</span></div><div><b>${num(c.total)}</b><span>مدفوع</span></div></div>
+  push({ html: () => `${topBar(esc(c.name))}<div class="pad">${strip(HS.cust, 'سجل حجوزاتها معك')}<div class="stats" style="margin-bottom:12px"><div><b>${c.list.length}</b><span>${c.list.length > 2 && c.list.length < 11 ? 'حجوزات' : 'حجز'}</span></div><div><b>${c.visits}</b><span>زيارة</span></div><div><b>${num(c.total)}</b><span>مدفوع</span></div></div>
   <div class="grid2" style="margin-bottom:12px"><button class="btn pri" data-a="again" data-k="${encodeURIComponent(key)}">${ic('plus')} حجز جديد</button><a class="btn wa" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum(last.wa || c.phone)}">${ic('chat')} واتساب</a></div>
   ${c.list.slice().reverse().map(b => bcard(b, true)).join('')}</div>` });
 }
@@ -422,7 +425,7 @@ function openArchive() {
   S.bookings.filter(b => b.date.slice(0, 7) < cur).forEach(b => (m[b.date.slice(0, 7)] = m[b.date.slice(0, 7)] || []).push(b));
   const ks = Object.keys(m).sort().reverse();
   push({ html: () => `${topBar('الأرشيف')}<div class="pad">${strip(HS.archive, 'كل أشهرك السابقة')}${ks.length ? `<label class="fld srch"><input type="search" placeholder="ابحثي باسم العميلة" data-filter=".bc,.mrow" aria-label="بحث"></label>` : ''}` +
-    (ks.length ? ks.map(k => { const l = m[k].filter(active), y = k.slice(0, 4), mo = +k.slice(5) - 1; return `<button class="mrow" data-a="month" data-k="${k}" data-t="${esc(m[k].map(b => b.name).join(' '))}">${ic('archive')}<span><b>${MONTHS[mo]} ${y}</b><br><small>${l.length} حجز · مستلم ${num(l.reduce((s, b) => s + (+b.paid || 0), 0))} ${S.settings.currency}</small></span>${ic('arrow', 'fl')}</button>`; }).join('') : empty('الأرشيف فاضي، تنحفظ فيه حجوزات الأشهر السابقة')) + '</div>' });
+    (ks.length ? ks.map(k => { const l = m[k].filter(active), y = k.slice(0, 4), mo = +k.slice(5) - 1; return `<button class="mrow" data-a="month" data-k="${k}" data-t="${esc(m[k].map(b => b.name).join(' '))}">${ic('archive')}<span><b>${MONTHS[mo]} ${y}</b><br><small>${cnt(l.length)} · مستلم ${num(l.reduce((s, b) => s + (+b.paid || 0), 0))} ${S.settings.currency}</small></span>${ic('arrow', 'fl')}</button>`; }).join('') : empty('الأرشيف فاضي، تنحفظ فيه حجوزات الأشهر السابقة')) + '</div>' });
 }
 function openMonth(k) {
   const l = S.bookings.filter(b => b.date.startsWith(k)).sort((a, b) => byT(b, a)), mo = +k.slice(5) - 1;
@@ -440,7 +443,7 @@ function settingsHtml() {
   <label class="fld"><span>الإيميل (لإرسال نسخة من بياناتك)</span><input data-set="pemail" type="email" value="${esc(p.email)}"></label>
   <button class="btn" data-a="mailData">${ic('mail')} أرسلي بياناتي على بريدي</button>
   ${logoBox()}
-  ${BRAND ? '' : `<h2 class="sec">المجال</h2><div class="chips">${Object.entries(FIELDS).map(([k, f]) => `<button class="ch ${p.field === k ? 'on' : ''}" data-a="chField" data-k="${k}">${f.label}</button>`).join('')}</div>`}
+  ${BRAND ? '' : `<h2 class="sec">المجال</h2><div class="chips">${Object.entries(FIELDS).map(([k, f]) => `<button class="ch ${p.field === k ? 'on' : ''}" data-a="chField" data-k="${k}">${f.label}</button>`).join('')}</div><h2 class="sec">لون التطبيق</h2>${clrRow(clrNow())}`}
   <h2 class="sec">الخدمات والأسعار</h2>${svcRows(s.services, 'set')}<button class="btn" data-a="addSvc" data-s="set">${ic('plus')} إضافة خدمة</button>
   <h2 class="sec">أيام الدوام وساعاته</h2><div class="dayc">${ORDER.map(i => `<button class="ch ${s.days.includes(i) ? 'on' : ''}" data-a="dayT" data-i="${i}">${DSHORT[i]}</button>`).join('')}</div>
   <div class="two" style="margin-top:8px"><label class="fld"><span>من</span><input type="time" data-set="from" value="${s.from}"></label><label class="fld"><span>إلى</span><input type="time" data-set="to" value="${s.to}"></label></div>
@@ -486,7 +489,7 @@ function restore(file) {
       if (o.app !== 'hajozati' || !o.data || !Array.isArray(o.data.bookings)) throw 0;
       const ph = (Array.isArray(o.photos) ? o.photos : []).filter(p => Array.isArray(p) && p.length === 3 && typeof p[0] === 'string' && [p[1], p[2]].every(x => typeof x === 'string' && x.startsWith('data:image/')));
       ask(`رح ترجع ${cnt(o.data.bookings.length)}${ph.length ? ` مع الصور (${ph.length})` : ''}، وتستبدل الحجوزات الحالية. نكمل؟`, 'استرجاع', async () => {
-        S = merge(o.data); save(); OV.length = 0; drawOv();
+        const old = S.sub; S = merge(o.data); S.sub = subJoin(old, S.sub); save(); OV.length = 0; drawOv();
         try { for (const [k, f, t] of ph) await phPut(k, f, t); syncAlbum(); render(); toast('تم الاسترجاع'); } catch (e) { render(); toast('رجعت الحجوزات، لكن بعض الصور ما انحفظت'); }
       }, true);
     } catch (e) { toast('هذا الملف ما هو نسخة من حجوزاتي'); }
@@ -498,7 +501,7 @@ function installHow() {
 }
 
 /* ---------- البداية: الترحيب وإعداد أول مرة ---------- */
-function newOnb() { return { step: 0, name: BRAND ? BRAND.name : '', phone: '', email: '', field: 'hair', services: BRAND ? FIELDS.hair.services.map(([n, p]) => ({ id: uid(), name: n, price: p })) : [], days: [6, 0, 1, 2, 3, 4], from: '10:00', to: '21:00', dep: 30, backup: 'week', err: '' }; }
+function newOnb() { return { step: 0, name: BRAND ? BRAND.name : '', phone: '', email: '', field: 'hair', color: '', services: BRAND ? FIELDS.hair.services.map(([n, p]) => ({ id: uid(), name: n, price: p })) : [], days: [6, 0, 1, 2, 3, 4], from: '10:00', to: '21:00', dep: 30, backup: 'week', err: '' }; }
 function band(k) {
   if (BRAND) { const st = U.onb.step, t = BRAND.tools; return `<div class="band">${tl(t[0])}<img class="pa" src="${hs({ 1: 7, 3: 2, 4: 3 }[st] || 1)}" alt="">${tl(t[st === 3 ? 1 : 2])}</div>`; }
   return `<div class="band">${FIELDS[k].tools.slice(0, 3).map(x => tl(x)).join('')}</div>`;
@@ -508,9 +511,9 @@ function vOnb() {
   const dots = `<div class="stp">${(BRAND ? [1, 3, 4] : [1, 2, 3, 4]).map(i => `<i class="${i === st ? 'a' : ''}"></i>`).join('')}</div>`;
   if (st === 0 && BRAND) return `<div class="onb bw"><img class="bl" src="${BRAND.logo}" alt="شعار ${BRAND.name}"><div class="phd2"><div class="logo">حجوزاتي</div><p class="sub">مواعيدك ومدفوعاتك ورسائل عميلاتك، في مكان واحد</p></div><div class="bt">${BRAND.tools.map(t => tl(t)).join('')}</div><button class="btn pri go" data-a="onbNext">ابدئي</button></div>`;
   if (st === 0) {
-    const card = k => `<button class="pc ${k} ${o.field === k ? 'on' : ''}" data-a="onbField" data-k="${k}" aria-pressed="${o.field === k}"><img src="${k === 'hair' ? 'hair-card' : 'face'}.png" alt=""><span>${FIELDS[k].label}</span></button>`;
+    const card = k => `<button class="pc ${k} ${o.field === k ? 'on' : ''}" data-a="onbField" data-k="${k}" aria-pressed="${o.field === k}"><img src="${icn(k + '-all.webp')}" alt=""><span>${FIELDS[k].label}</span></button>`;
     const chip = k => `<button class="pk ${o.field === k ? 'on' : ''}" data-a="onbField" data-k="${k}" aria-pressed="${o.field === k}">${FIELDS[k].tools.slice(0, 1).map(t => tl(t)).join('')}${FIELDS[k].label}</button>`;
-    return `<div class="onb pick"><div class="phd"><div class="logo">حجوزاتي</div><p class="sub">مواعيدك ومدفوعاتك ورسائل عميلاتك، في مكان واحد</p></div><h1>وش مجال شغلك؟</h1><div class="big">${card('hair')}${card('makeup')}</div><div class="sm">${chip('ads')}${chip('other')}</div><button class="btn pri go" data-a="onbNext">ابدئي</button></div>`;
+    return `<div class="onb pick"><div class="phd"><div class="logo">حجوزاتي</div><p class="sub">مواعيدك ومدفوعاتك ورسائل عميلاتك، في مكان واحد</p></div><h1>وش مجال شغلك؟</h1><div class="big">${card('hair')}${card('makeup')}</div><div class="sm"><button class="pc pr ${o.field === 'ads' ? 'on' : ''}" data-a="onbField" data-k="ads" aria-pressed="${o.field === 'ads'}"><img src="${icn('pr-row.webp')}" alt=""><span>${FIELDS.ads.label}</span></button>${chip('other')}</div><h1>لون تطبيقك</h1>${clrRow(clrNow())}<button class="btn pri go" data-a="onbNext">ابدئي</button></div>`;
   }
   let body = '';
   if (st === 1) body = `<h1>عرّفينا عليك</h1><label class="fld"><span>الاسم</span><input data-o="name" value="${esc(o.name)}" autocomplete="name"></label><label class="fld"><span>رقم الجوال</span><input data-o="phone" type="tel" inputmode="tel" value="${esc(o.phone)}"></label><label class="fld"><span>الإيميل (اختياري)</span><input data-o="email" type="email" value="${esc(o.email)}"></label><div class="sub mailn">${ic('mail')}<span>الهدف من الإيميل: إذا طلبتِ إرسال بياناتك، نجهز لك نسخة منها ترسلينها على هذا البريد.</span></div>`;
@@ -529,8 +532,8 @@ function onbNext() {
   if (o.step === 3) { o.services = o.services.filter(s => s.name.trim()); if (!o.services.length) { o.err = 'أضيفي خدمة وحدة على الأقل'; return render(); } }
   o.err = '';
   if (o.step < 4) { o.step = BRAND && o.step === 1 ? 3 : o.step + 1; window.scrollTo(0, 0); return render(); }
-  S.profile = { name: o.name.trim(), phone: o.phone.trim(), email: o.email.trim(), field: o.field };
-  Object.assign(S.settings, { services: o.services, days: o.days, from: o.from, to: o.to, depositPct: o.dep, backup: o.backup, lastBackup: Date.now() });
+  const col = clrNow(); S.profile = { name: o.name.trim(), phone: o.phone.trim(), email: o.email.trim(), field: o.field };
+  Object.assign(S.settings, { color: col, services: o.services, days: o.days, from: o.from, to: o.to, depositPct: o.dep, backup: o.backup, lastBackup: Date.now() });
   save(); U.tab = 'home'; render(); toast('أهلًا فيك في حجوزاتي');
 }
 
@@ -577,7 +580,8 @@ const A = {
   wa: d => openWA(d.id),
   tpl: d => setTpl(d.id, d.k),
   /* الإعدادات */
-  chField: d => { S.profile.field = d.k; document.documentElement.dataset.theme = d.k; save(); drawOv(true); },
+  clr: d => { if (S.profile) { S.settings.color = d.k; save(); render(); drawOv(true); } else { U.onb.color = d.k; render(); } },
+  chField: d => { S.profile.field = d.k; if (d.k === 'ads' && S.settings.color === 'brown') S.settings.color = 'orange'; document.documentElement.dataset.theme = d.k; save(); drawOv(true); },
   addSvc: d => { const arr = d.s === 'onb' ? U.onb.services : S.settings.services; arr.push({ id: uid(), name: '', price: 0 }); if (d.s === 'onb') render(); else { save(); drawOv(true); } },
   delSvc: d => { const arr = d.s === 'onb' ? U.onb.services : S.settings.services; arr.splice(+d.i, 1); if (d.s === 'onb') render(); else { save(); drawOv(true); } },
   dayT: d => { const a = S.settings.days, i = +d.i; S.settings.days = a.includes(i) ? a.filter(x => x !== i) : [...a, i]; save(); drawOv(true); },
@@ -632,13 +636,16 @@ function applyView(v) {
     customers: () => { U.tab = 'customers'; }, more: () => { U.tab = 'more'; },
     add: () => openForm(null, {}), detail: () => openDetail(first0.id), wa: () => { openDetail(first0.id); openWA(first0.id); },
     archive: () => openArchive(), settings: () => openSettings(), backup: () => { U.tab = 'more'; openBackup(); }, pay: () => { openDetail(first0.id); openPay(first0.id); },
-    album: () => openAlbum(), summary: () => openSummary(), goal: () => openGoal(), card: () => A.card({ id: first0.id }), party: () => partyDone(Object.assign(first0, { status: 'done' })), photo: () => openPhoto(works()[0].id), sec: () => openSec(S.settings.services[0].name), secnew: () => { openAlbum(); albSheet(); }, secedit: () => { openAlbum(); openSec(S.settings.services[1].name); albSheet(U.sec); }
+    album: () => openAlbum(), sub: () => A.sub(), summary: () => openSummary(), goal: () => openGoal(), card: () => A.card({ id: first0.id }), party: () => partyDone(Object.assign(first0, { status: 'done' })), photo: () => openPhoto(works()[0].id), sec: () => openSec(S.settings.services[0].name), secnew: () => { openAlbum(); albSheet(); }, secedit: () => { openAlbum(); openSec(S.settings.services[1].name); albSheet(U.sec); }
   };
   if (map[v]) map[v]();
 }
 async function init() {
   S = load(); U.anim = true;
+  if (DEMO) { const q = new URLSearchParams(location.search).get('sub'); if (q) S.sub = q === 'none' ? null : { plan: 'y', end: Date.now() + +q * 864e5, used: [] }; }
   if (!S.profile) U.onb = newOnb();
+  { const q = new URLSearchParams(location.search).get('color'); if (q && CLR[q]) { S.settings.color = q; if (U.onb) U.onb.color = q; } }
+  await Promise.race([skin(), new Promise(r => setTimeout(r, 1200))]);
   render();
   await phInit(); syncAlbum();
   if (S.profile && PH.thumb.size && !OV.length && !$('#sheet').innerHTML) render();

@@ -111,7 +111,7 @@ async function tx(mode, fn) {
 }
 async function phInit() {
   if (DEMO) {
-    S.bookings.filter(b => b.status === 'done').slice(0, 5).forEach((b, i) => { const f = BRAND ? hs(i * 2 + 5) : S.profile.field === 'makeup' ? 'face.png' : 'hair-card.png'; PH.thumb.set(b.id + '|after', f); PH.mem.set(b.id + '|after', f); });
+    S.bookings.filter(b => b.status === 'done').slice(0, 5).forEach((b, i) => { const f = BRAND ? hs(i * 2 + 5) : ({ makeup: 'makeup-wide.webp', ads: 'pr-wide.webp' }[S.profile.field] || 'hair-wide.webp'); PH.thumb.set(b.id + '|after', f); PH.mem.set(b.id + '|after', f); });
     return;
   }
   try {
@@ -165,11 +165,12 @@ function sections() {
   return [...new Set([...S.settings.services.map(s => s.name.trim()).filter(Boolean), ...S.secs.added, ...used])].filter(s => used.includes(s) || !S.secs.hidden.includes(s));
 }
 /* الغلاف: استيكر تلقائي، أو استيكر تختاره، أو صورة، أو بدون */
-const STKS = { hair: ['cut', 'dry', 'dye', 'wavy', 'keratin', 'protein', 'style', 'bride', 'care'], makeup: ['evening', 'mbride', 'light', 'trial', 'lash', 'brow', 'nail', 'skin', 'lips', 'mk'] };
+const PRS = ['mega', 'target', 'mail', 'box', 'video', 'phone', 'magnet', 'shop', 'tag', 'gift', 'chart', 'chat', 'people', 'bag'];
+const STKS = { hair: ['cut', 'dry', 'dye', 'wavy', 'keratin', 'protein', 'style', 'bride', 'care'], makeup: ['evening', 'mbride', 'light', 'trial', 'lash', 'brow', 'nail', 'skin', 'lips', 'mk'], ads: PRS.map(k => 'pr' + k) };
 function coverHtml(name, c) {
   if (c && c.t === 'none') return `<span class="cov none">${esc(name || 'اسم الألبوم')}</span>`;
   if (c && c.t === 'img') return `<span class="cov"><img class="full" src="${esc(c.v)}" alt=""></span>`;
-  return `<span class="cov">${c && c.t === 'stk' ? `<img class="cvi" src="st-${c.v}.webp" alt="">` : sico(name || '', 'cvi')}</span>`;
+  return `<span class="cov">${c && c.t === 'stk' ? `<img class="cvi" src="${icn(`st-${c.v}.webp`)}" alt="">` : sico(name || '', 'cvi')}</span>`;
 }
 const nPics = n => n === 0 ? 'فاضي' : n === 1 ? 'صورة وحدة' : n === 2 ? 'صورتين' : n <= 10 ? `${n} صور` : `${n} صورة`;
 function albSheet(old) {
@@ -179,7 +180,7 @@ function albSheet(old) {
   <div class="fld"><span>الغلاف</span><div class="aep" id="ae-p"></div><div class="aec">
   <button data-a="aeCov" data-t="auto">تلقائي</button><button data-a="aeCov" data-t="none">بدون غلاف</button><label>${ic('camera')} صورة من جوالك<input type="file" accept="image/*" data-cov="1" hidden></label></div>
   ${l.length ? `<div class="sub">أو من صور الألبوم</div><div class="aes">${l.map(w => `<button data-a="aeCov" data-t="pic" data-id="${w.id}" aria-label="صورة من الألبوم"><img class="ph" src="${esc(pic(w))}" alt=""></button>`).join('')}</div>` : ''}
-  ${STKS[theField()] ? `<div class="sub">أو استيكر</div><div class="aes">${STKS[theField()].map(k => `<button data-a="aeCov" data-t="stk" data-v="${k}" aria-label="استيكر"><img src="st-${k}.webp" alt=""></button>`).join('')}</div>` : ''}</div>
+  ${STKS[theField()] ? `<div class="sub">أو استيكر</div><div class="aes">${STKS[theField()].map(k => `<button data-a="aeCov" data-t="stk" data-v="${k}" aria-label="استيكر"><img src="${icn(`st-${k}.webp`)}" alt=""></button>`).join('')}</div>` : ''}</div>
   <div class="err" id="ae-err" role="alert"></div><button class="btn pri" data-a="aeSave">${ic('check')} حفظ</button>${old ? `<button class="btn bad" style="margin-top:8px" data-a="secDel">${ic('trash')} حذف الألبوم</button>` : ''}`, () => { $('#ae-n').oninput = e => { U.ae.name = e.target.value; aePrev(); }; aePrev(); });
 }
 function aePrev() {
@@ -239,7 +240,7 @@ function albumHtml() {
 }
 function openSec(s) {
   U.sec = s;
-  push({ html: () => { const s = U.sec, c = S.secs.covers[s], l = works().filter(w => secOf(w) === s), i = c && c.t !== 'stk' ? (c.t === 'img' ? `<img class="cvs ph" src="${esc(c.v)}" alt="">` : '') : c ? `<img class="cvs" src="st-${c.v}.webp" alt="">` : sico(s, 'cvs'); return `${topBar(esc(s), `<button data-a="secEdit" aria-label="تعديل الألبوم">${ic('edit')}</button>`)}<div class="pad"><div class="sech2">${i}${addBtn(s)}</div>${l.length ? grid(l) : empty(`ما فيه صور في ${esc(s)} للحين`)}</div>`; } });
+  push({ html: () => { const s = U.sec, c = S.secs.covers[s], l = works().filter(w => secOf(w) === s), i = c && c.t !== 'stk' ? (c.t === 'img' ? `<img class="cvs ph" src="${esc(c.v)}" alt="">` : '') : c ? `<img class="cvs" src="${icn(`st-${c.v}.webp`)}" alt="">` : sico(s, 'cvs'); return `${topBar(esc(s), `<button data-a="secEdit" aria-label="تعديل الألبوم">${ic('edit')}</button>`)}<div class="pad"><div class="sech2">${i}${addBtn(s)}</div>${l.length ? grid(l) : empty(`ما فيه صور في ${esc(s)} للحين`)}</div>`; } });
 }
 function homeWorks() {
   const l = works().slice(0, 6); if (!l.length) return '';
@@ -309,7 +310,7 @@ async function drawLogo(x, cx, cy, mw, mh, onPri) {
 }
 
 /* ---------- رسم البطاقات ---------- */
-const FF = '"Sakkal Majalla","Traditional Arabic","Segoe UI",system-ui,sans-serif';
+const FF = '"El Messiri","Segoe UI",system-ui,sans-serif';
 const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function canvas() { const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d'); x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; return [c, x]; }
 function txt(x, s, px, y, size, color, bold, max = 860) {
@@ -320,11 +321,11 @@ function txt(x, s, px, y, size, color, bold, max = 860) {
 function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 function cover(x, i, a, b, w, h) { const r = Math.max(w / i.naturalWidth, h / i.naturalHeight), sw = w / r, sh = h / r; x.drawImage(i, (i.naturalWidth - sw) / 2, (i.naturalHeight - sh) / 2, sw, sh, a, b, w, h); }
 const toBlob = (c, type = 'image/png', q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), type, q));
-async function fontsUp() { try { await Promise.all([document.fonts.load(`700 40px "Sakkal Majalla"`, 'حجز'), document.fonts.load(`400 40px "Sakkal Majalla"`, 'حجز')]); } catch (e) { /* خط الجهاز */ } }
+async function fontsUp() { try { await Promise.all([document.fonts.load(`700 40px "El Messiri"`, 'حجز 0123'), document.fonts.load(`400 40px "El Messiri"`, 'حجز 0123')]); } catch (e) { /* خط الجهاز */ } }
 function backdrop(x) { const g = x.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, cv('--soft2')); g.addColorStop(.6, cv('--soft')); g.addColorStop(1, cv('--bg')); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350); }
 async function art(x, y, h, k) {
-  const n = BRAND ? hs(k) : { hair: 'hair-card.png', makeup: 'face.png' }[S.profile.field]; if (!n || location.protocol === 'file:') return false;
-  try { const i = await loadImg(n), w = h * i.naturalWidth / i.naturalHeight; x.drawImage(i, (BRAND ? 590 : 540) - w / 2, y, w, h); return true; } catch (e) { return false; }
+  const n = BRAND ? hs(k) : { hair: 'hair-wide.webp', makeup: 'makeup-wide.webp', ads: 'pr-wide.webp' }[S.profile.field]; if (!BRAND && S.settings.logo) return drawLogo(x, 540, y + h / 2 - 10, 640, h - 70); if (!n || location.protocol === 'file:') return false;
+  try { const i = await loadImg(BRAND ? n : await tint(n, clrNow())); if (!BRAND) { const H = Math.min(480, h - 70); y += (h - H) / 2 - 12; h = H; } const w = h * i.naturalWidth / i.naturalHeight; x.drawImage(i, (BRAND ? 590 : 540) - w / 2, y, w, h); return true; } catch (e) { return false; }
 }
 async function apptCard(b) {
   await fontsUp(); const [c, x] = canvas(), d = pd(b.date), P1 = cv('--pri'), P2 = cv('--pri-d'), T2 = cv('--tx2');
@@ -338,7 +339,7 @@ async function apptCard(b) {
   txt(x, DAYS[d.getDay()], 745, 916, 46, T2, 0, 370); txt(x, `${d.getDate()} ${MONTHS[d.getMonth()]}`, 745, 986, 62, P2, 1, 370);
   txt(x, 'الساعة', 335, 916, 46, T2, 0, 370); txt(x, fmtT(b.time), 335, 986, 62, P2, 1, 370);
   if (b.address) txt(x, b.address, 540, 1102, 42, T2, 0, 800);
-  await drawLogo(x, 185, BRAND ? 210 : 165, 270, BRAND ? 340 : 230);
+  if (BRAND) await drawLogo(x, 185, 210, 270, 340);
   txt(x, S.profile.name, 540, 1192, 54, P1, 1, 800);
   return toBlob(c);
 }
@@ -364,7 +365,7 @@ async function sumCard(k) {
   txt(x, String(r.n), 540, 720 + y, 230, P1, 1);
   txt(x, r.n >= 3 && r.n <= 10 ? 'حجوزات' : 'حجز', 540, 850 + y, 54, T2);
   if (r.top) { rr(x, 130, 910 + y, 820, 180, 32); x.fillStyle = cv('--soft'); x.fill(); const one = S.settings.services.length < 2; txt(x, one ? 'أكثر يوم مزدحم' : 'أكثر خدمة انطلبت', 540, 962 + y, 42, T2); txt(x, one ? r.day[0] : r.top[0], 540, 1032 + y, 60, P2, 1, 760); }
-  await drawLogo(x, 185, BRAND ? 210 : 165, 270, BRAND ? 340 : 230);
+  if (BRAND) await drawLogo(x, 185, 210, 270, 340);
   txt(x, S.profile.name, 540, 1180 + y / 2, 56, P1, 1);
   return toBlob(c);
 }
@@ -455,3 +456,40 @@ document.addEventListener('change', e => { const t = e.target; if (t.dataset && 
 /* تحديث خط اليوم كل دقيقة */
 setInterval(() => { if (S && S.profile && U.tab === 'home' && !OV.length && !$('#sheet').innerHTML && !$('#party').innerHTML && !document.hidden) render(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S && S.profile && U.tab === 'home' && !OV.length && !$('#sheet').innerHTML && !$('#party').innerHTML) render(); });
+
+/* ---------- لون التطبيق ---------- */
+const CLR = { orange: ['برتقالي', 'C4461A'], brown: ['بني وردي', '8E5A52'], pink: ['وردي ترابي', 'AD5268'], wine: ['عنابي', '7A2E3E'], petrol: ['بترولي', '2A6577'], navy: ['كحلي', '34466B'] };
+const isAds = () => theField() === 'ads';
+/* البرتقالي لون أيقونات الإعلانات، ويطلع لمجال الإعلانات فقط */
+const clrNow = () => { const k = S.profile ? S.settings.color : U.onb && U.onb.color; return CLR[k] && (k !== 'orange' || isAds()) ? k : isAds() ? 'orange' : 'brown'; };
+const clrRow = v => `<div class="clrs">${Object.entries(CLR).filter(([k]) => k !== 'orange' || isAds()).map(([k, [n, h]]) => `<button type="button" class="clr ${v === k ? 'on' : ''}" data-a="clr" data-k="${k}" aria-pressed="${v === k}"><i style="background:#${h}">${v === k ? ic('check') : ''}</i>${n}</button>`).join('')}</div>`;
+/* الأيقونات مرسومة بالبني (والإعلانات بألوانها)، ونلوّنها هنا بلون صاحبة الحساب */
+const TN = {}, RV = new Map(); let TK = 'brown', TA = false;
+const isPr = n => /^(pr-|st-pr(?!otein))/.test(n), keep = (n, k) => isPr(n) ? k === 'orange' || !isAds() : k === 'brown';
+const icn = n => (!keep(n, TK) && TN[TK] && TN[TK][n]) || n;
+const HPICS = ['hair-all.webp', 'makeup-all.webp', 'h-dryer.png', 'h-brush.png', 'h-scis.png', 'mk-lipstick.png', 'mk-palette.png', 'mk-mascara.png', ...['cut', 'dry', 'dye', 'wavy', 'keratin', 'protein', 'style', 'bride', 'care', 'evening', 'mbride', 'light', 'trial', 'lash', 'brow', 'nail', 'skin', 'lips', 'mk'].map(k => `st-${k}.webp`), 'mk-nail.png', 'hair-wide.webp', 'makeup-wide.webp'];
+const APICS = ['pr-row.webp', 'pr-mega.png', 'pr-target.png', 'pr-phone.png', ...PRS.map(k => `st-pr${k}.webp`), 'pr-wide.webp'], PICS = [...HPICS, ...APICS];
+async function tint(n, k) {
+  if (keep(n, k)) return n;
+  const m = TN[k] = TN[k] || {}; if (m[n]) return m[n];
+  try {
+    const i = await loadImg(n).catch(() => new Promise(r => setTimeout(r, 400)).then(() => loadImg(n))), c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    const F = [255, 250, 247], h = parseInt(CLR[k][1], 16), C = [h >> 16, h >> 8 & 255, h & 255], mx = (t, w) => C.map((v, q) => v + (w[q] - v) * t);
+    const lut = new Uint8ClampedArray(768);
+    if (isPr(n)) { const st = [[0, mx(.6, [20, 16, 18])], [142, C], [194, mx(.5, F)], [219, mx(.76, F)], [253, F], [256, F]]; for (let l = 0; l < 256; l++) { const j = st.findIndex(s => s[0] > l), a = st[j - 1], b = st[j], t = (l - a[0]) / (b[0] - a[0]); for (let q = 0; q < 3; q++) lut[l * 3 + q] = a[1][q] + (b[1][q] - a[1][q]) * t; } }
+    for (let j = 0; j < p.length; j += 4) {
+      if (!p[j + 3]) continue;
+      if (isPr(n)) { const l = Math.round(p[j] * .2126 + p[j + 1] * .7152 + p[j + 2] * .0722) * 3; p[j] = lut[l]; p[j + 1] = lut[l + 1]; p[j + 2] = lut[l + 2]; continue; }
+      const t = Math.min(1, Math.max(0, (752 - p[j] - p[j + 1] - p[j + 2]) / 438)); for (let q = 0; q < 3; q++) p[j + q] = F[q] + t * (C[q] - F[q]);
+    }
+    x.putImageData(d, 0, 0); m[n] = c.toDataURL('image/webp', .92); RV.set(m[n], n); return m[n];
+  } catch (e) { return n; }
+}
+function repaint() { document.querySelectorAll('img').forEach(i => { const s = i.getAttribute('src'), n = RV.get(s) || s, w = icn(n); if (PICS.includes(n) && w !== s) i.setAttribute('src', w); }); }
+async function skin() {
+  if (BRAND) return; const k = clrNow(), a = isAds(); document.documentElement.dataset.clr = k; if (k === TK && a === TA) return; TK = k; TA = a;
+  const L = S.profile ? (a ? APICS : [...HPICS.slice(2), ...HPICS.slice(0, 2)]) : [...HPICS.slice(0, 2), ...APICS.slice(0, 1), ...HPICS.slice(2), ...APICS.slice(1)];
+  for (let j = 0; j < L.length; j++) { if (TK !== k || TA !== a) return; await tint(L[j], k); if (j === 2 || j === 8) repaint(); }
+  repaint();
+}
